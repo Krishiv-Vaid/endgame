@@ -92,7 +92,7 @@ void Position::clear() {
     states_.reserve(1024);
     states_.emplace_back();
     StateInfo& s = states_.back();
-    std::memset(&s, 0, sizeof(s));
+    s = StateInfo{};  // zero every field; Move is not trivially constructible, so no memset
     s.ep_square = SQ_NONE;
     s.captured = NO_PIECE;
 }
