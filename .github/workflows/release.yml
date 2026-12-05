@@ -54,7 +54,12 @@ jobs:
         shell: bash
         run: |
           case "${{ runner.os }}" in
-            Linux) sudo apt-get update && sudo apt-get install -y ninja-build ;;
+            Linux)
+              # A 403 from a third-party apt source must not fail the release.
+              if ! command -v ninja >/dev/null; then
+                sudo apt-get update || echo "::warning::apt-get update reported errors; continuing"
+                sudo apt-get install -y ninja-build
+              fi ;;
             macOS) brew install ninja ;;
             Windows) choco install ninja -y --no-progress ;;
           esac
