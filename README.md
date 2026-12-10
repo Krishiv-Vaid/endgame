@@ -4,6 +4,26 @@ A UCI chess engine written from scratch in C++20: bitboard move generation, alph
 
 **Current release: 1.0.** Download a binary from [Releases](https://github.com/Krishiv-Vaid/endgame/releases) or build it yourself (below).
 
+## Play in your browser
+
+The repository includes a board you can play the engine on, with no GUI to install:
+
+```sh
+gui/play.sh
+```
+
+This builds the engine on first run (CMake, as below), starts a small local server and opens `http://localhost:8080`. If the engine is already built, `python3 gui/server.py` does the same (Python 3.8+, standard library only; `--engine PATH` to use another binary, `--port`, `--hash`).
+
+- Choose White, Black or random, and one of eight strength levels: Beginner (one ply, with deliberate mistakes) up to Maximum (three seconds per move at full strength). You can also start from any FEN.
+- Click or drag to move; legal moves are marked on the board, with promotion picker, check highlight and last-move highlight.
+- Move list in SAN with review (arrow keys), evaluation bar and principal variation from the engine, captured material.
+- Hint, take back, flip board, offer a draw, resign, copy PGN / FEN. Checkmate, stalemate, repetition, fifty-move rule and insufficient material are detected.
+- The game in progress is kept in the browser, so a reload continues it. Four board themes; sound can be switched off.
+
+Keyboard: `←` `→` step through moves, `Home` / `End`, `F` flip, `H` hint, `U` take back, `N` new game.
+
+The browser only checks the rules (`gui/static/chess.js`, tested against the same perft suite as the engine with `node gui/tests/perft.mjs`); every engine move comes from the `endgame` binary over UCI.
+
 ## Strength
 
 Every number here comes from games, never from depth or speed.

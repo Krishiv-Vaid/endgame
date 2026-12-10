@@ -105,3 +105,29 @@ jobs:
           [ -f ./build/endgame.exe ] && exe=./build/endgame.exe
           $exe bench | tee bench.txt
           tail -1 bench.txt
+
+  gui:
+    name: Browser GUI (rules + server smoke test)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Move generator perft + rules
+        run: node gui/tests/perft.mjs
+
+      - name: Server smoke test
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DENDGAME_ARCH=x86-64-v2 -DENDGAME_TESTS=OFF
+          cmake --build build --target endgame
+          python3 gui/server.py --no-browser --port 8765 &
+          for i in $(seq 1 20); do curl -sf localhost:8765/api/info && break; sleep 0.5; done
+          curl -sf localhost:8765/ | grep -q '<title>'
+          curl -sf -X POST localhost:8765/api/search \
+               -d '{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","moves":["e2e4"],"depth":5}' \
+               | tee out.json
+          grep -q '"bestmove"' out.json
