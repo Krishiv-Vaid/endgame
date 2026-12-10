@@ -1,5 +1,6 @@
 import { Game, Position, START_FEN, fileOf, rankOf, sqName, moveToUci } from './chess.js';
 import { pieceSvg } from './pieces.js';
+import * as engine from './engine.js';
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -40,7 +41,10 @@ const state = {
   hint: null, // { from, to }
   evals: [], // evals[ply] = { score, depth, pv, fromSide } after the engine searched
   engineName: 'Endgame',
-  theme: 'slate',
+  engineReady: false,
+  theme: 'classic',
+  showEval: true,
+  showLegal: true,
   sound: true,
   lastAnimatedPly: -1,
 };
@@ -63,6 +67,8 @@ function save() {
     flipped: state.flipped,
     theme: state.theme,
     sound: state.sound,
+    showEval: state.showEval,
+    showLegal: state.showLegal,
   }));
 }
 
@@ -70,7 +76,9 @@ function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (!s) return false;
-    state.theme = s.theme || 'slate';
+    state.theme = ['classic', 'green', 'slate', 'sand'].includes(s.theme) ? s.theme : 'classic';
+    state.showEval = s.showEval !== false;
+    state.showLegal = s.showLegal !== false;
     state.sound = s.sound !== false;
     state.level = s.level || 4;
     if (!s.startFen) return false;
@@ -92,22 +100,11 @@ function load() {
 // Engine API
 // ---------------------------------------------------------------------------
 
-async function api(path, body) {
-  const res = await fetch(path, {
-    method: body ? 'POST' : 'GET',
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-  return data;
-}
-
 const engineMoves = () => state.game.moves.map((m) => m.uci);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function stopSearch() {
-  if (state.thinking || state.hint === 'pending') api('/api/stop', {}).catch(() => {});
+  if (state.thinking || state.hint === 'pending') engine.stop();
   state.searchToken++;
   state.hintToken++;
   state.thinking = false;
@@ -116,7 +113,7 @@ function stopSearch() {
 
 async function engineTurn() {
   const g = state.game;
-  if (isOver() || g.pos.turn === state.player) return;
+  if (!state.engineReady || isOver() || g.pos.turn === state.player) return;
   const token = ++state.searchToken;
   const lvl = LEVELS[state.level - 1];
   const started = performance.now();
@@ -125,14 +122,14 @@ async function engineTurn() {
 
   let res;
   try {
-    res = await api('/api/search', {
-      fen: g.startFen, moves: engineMoves(), depth: lvl.depth || null, movetime: lvl.movetime || null,
+    res = await engine.search({
+      fen: g.startFen, moves: engineMoves(), depth: lvl.depth || 0, movetime: lvl.movetime || 0,
     });
   } catch (e) {
     if (token !== state.searchToken) return;
     state.thinking = false;
     render();
-    toast(`Engine error: ${e.message}. Is gui/server.py running?`, 5000);
+    toast(`Engine error: ${e.message}`, 5000);
     return;
   }
   const elapsed = performance.now() - started;
@@ -155,12 +152,12 @@ async function engineTurn() {
 
 async function requestHint() {
   const g = state.game;
-  if (isOver() || g.pos.turn !== state.player || state.thinking || !atLive()) return;
+  if (!state.engineReady || isOver() || g.pos.turn !== state.player || state.thinking || !atLive()) return;
   const token = ++state.hintToken;
   state.hint = 'pending';
   render();
   try {
-    const res = await api('/api/search', { fen: g.startFen, moves: engineMoves(), movetime: HINT_MS });
+    const res = await engine.search({ fen: g.startFen, moves: engineMoves(), movetime: HINT_MS });
     if (token !== state.hintToken) return;
     const m = g.findMove(res.bestmove);
     state.hint = m ? { from: m.from, to: m.to } : null;
@@ -224,7 +221,7 @@ function newGame({ color, level, fen }) {
   state.viewPly = 0;
   state.lastAnimatedPly = 0;
   $('gameOver').hidden = true;
-  api('/api/newgame', {}).catch(() => {});
+  engine.newGame();
   save();
   render();
   sound('start');
@@ -338,7 +335,7 @@ function render() {
   const lastMove = state.viewPly > 0 ? g.moves[state.viewPly - 1] : null;
   const interactive = canInteract();
   const targets = new Map();
-  if (interactive && state.selected >= 0) {
+  if (interactive && state.selected >= 0 && state.showLegal) {
     for (const m of pos.legalMoves()) if (m.from === state.selected) targets.set(m.to, m);
   }
   const checkSq = pos.inCheck() ? pos.kingSquare(pos.turn) : -1;
@@ -494,6 +491,7 @@ function renderCards(pos) {
 }
 
 function renderEval() {
+  document.body.classList.toggle('no-eval', !state.showEval);
   const bar = $('evalBar');
   const fill = $('evalFill');
   const label = $('evalLabel');
@@ -546,8 +544,10 @@ function renderMoves() {
   if (res) html += `<div class="result-row">${res.result.replace('1/2-1/2', '½–½')}</div>`;
   box.innerHTML = html;
   const cur = box.querySelector('.mv.current');
-  if (cur) cur.scrollIntoView({ block: 'nearest' });
-  else if (atLive()) box.scrollTop = box.scrollHeight;
+  const horizontal = box.scrollWidth > box.clientWidth + 1 || getComputedStyle(box).display === 'flex';
+  if (cur && horizontal) box.scrollLeft = cur.offsetLeft - box.clientWidth / 2;
+  else if (cur) cur.scrollIntoView({ block: 'nearest' });
+  else if (atLive()) { box.scrollTop = box.scrollHeight; box.scrollLeft = box.scrollWidth; }
 
   function mvBtn(idx) {
     const cls = idx + 1 === state.viewPly ? ' current' : '';
@@ -564,6 +564,9 @@ function renderStatus() {
   if (res) {
     st.classList.add('over');
     text.textContent = describeResult(res).title;
+  } else if (!state.engineReady) {
+    st.classList.add('waiting');
+    text.textContent = 'Loading engine…';
   } else if (!atLive()) {
     st.classList.add('waiting');
     text.textContent = `Reviewing move ${Math.ceil(state.viewPly / 2) || 0} — press → to return`;
@@ -581,7 +584,7 @@ function renderStatus() {
   const le = latestEval(state.viewPly);
   if (state.hint === 'pending') {
     line.innerHTML = 'Looking for a hint…';
-  } else if (le) {
+  } else if (le && state.showEval) {
     line.innerHTML = `<b>${evalText(le.e)}</b> · depth ${le.e.depth ?? '?'} · ${pvToSan(le.ply, le.e.pv)}`;
   } else {
     line.textContent = `${LEVELS[state.level - 1].name} · ${LEVELS[state.level - 1].desc}`;
@@ -606,15 +609,16 @@ function renderButtons() {
   const g = state.game;
   const over = isOver();
   const playerMoves = g.moves.filter((_, i) => g.positions[i].turn === state.player).length;
-  $('hintBtn').disabled = !canInteract() || state.hint === 'pending';
+  $('hintBtn').disabled = !state.engineReady || !canInteract() || state.hint === 'pending';
   $('undoBtn').disabled = !playerMoves;
   $('drawBtn').disabled = over || !g.moves.length;
   $('resignBtn').disabled = over || !g.moves.length;
   $('navFirst').disabled = $('navPrev').disabled = state.viewPly === 0;
   $('navNext').disabled = $('navLast').disabled = atLive();
-  $('soundBtn').innerHTML = state.sound ? SOUND_ON : SOUND_OFF;
-  $('soundBtn').setAttribute('aria-pressed', String(state.sound));
-  $('themeSelect').value = state.theme;
+  $('soundToggle').checked = state.sound;
+  $('evalToggle').checked = state.showEval;
+  $('legalToggle').checked = state.showLegal;
+  document.querySelectorAll('#themeSwatches button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === state.theme)));
 }
 
 function describeResult(res) {
@@ -623,7 +627,7 @@ function describeResult(res) {
   let title;
   if (draw) title = 'Draw';
   else if (res.reason === 'resignation') title = 'You resigned';
-  else title = playerWon ? 'You won!' : `${shortName()} wins`;
+  else title = playerWon ? 'You won' : `${shortName()} wins`;
   const reasons = {
     checkmate: playerWon ? 'by checkmate. Well played.' : 'by checkmate.',
     resignation: `${shortName()} wins by resignation.`,
@@ -644,11 +648,6 @@ function showGameOver() {
   const d = describeResult(res);
   $('resultTitle').textContent = d.title;
   $('resultReason').textContent = d.reason;
-  $('resultIcon').innerHTML = d.draw
-    ? '<svg viewBox="0 0 24 24" fill="none" stroke="#9aa0a9" stroke-width="2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg>'
-    : d.playerWon
-      ? '<svg viewBox="0 0 24 24" fill="#e8c37a"><path d="M7 3h10v2h3v3a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.6 13 5 5 0 0 1 4 8V5h3zM6 7v1a3 3 0 0 0 1.4 2.5A9 9 0 0 1 7 8V7zm12 0h-1v1c0 .9-.1 1.7-.4 2.5A3 3 0 0 0 18 8z"/></svg>'
-      : pieceSvg(state.player === 'w' ? 'k' : 'K');
   $('gameOver').hidden = false;
 }
 
@@ -837,8 +836,6 @@ function playMoveSound(rec, posAfter) {
   else sound('move');
 }
 
-const SOUND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
-const SOUND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
 
 // ---------------------------------------------------------------------------
 // Toast
@@ -859,9 +856,9 @@ function toast(msg, ms = 2600) {
 
 function openNewGame() {
   const dlg = $('newGameDialog');
-  $('levelInput').value = state.level;
+  pickedLevel = state.level;
   $('fenError').textContent = '';
-  updateLevelLabel();
+  renderLevels();
   document.querySelectorAll('.color-opt').forEach((el) => {
     const c = el.dataset.c;
     el.innerHTML = c === 'random'
@@ -880,13 +877,20 @@ function openNewGame() {
   dlg.showModal();
 }
 
-function updateLevelLabel() {
-  const lvl = LEVELS[$('levelInput').value - 1];
-  $('levelName').textContent = `Level ${$('levelInput').value} · ${lvl.name}`;
+let pickedLevel = 4;
+function renderLevels() {
+  $('levels').innerHTML = LEVELS.map((l, i) =>
+    `<button type="button" role="radio" data-level="${i + 1}" aria-checked="${i + 1 === pickedLevel}" title="${l.name}">${i + 1}</button>`).join('');
+  const lvl = LEVELS[pickedLevel - 1];
+  $('levelName').textContent = lvl.name;
   $('levelDesc').textContent = lvl.desc;
 }
-
-$('levelInput').addEventListener('input', updateLevelLabel);
+$('levels').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-level]');
+  if (!b) return;
+  pickedLevel = +b.dataset.level;
+  renderLevels();
+});
 $('newGameForm').addEventListener('submit', (e) => {
   if (e.submitter && e.submitter.value === 'cancel') return;
   const fen = $('fenInput').value.trim();
@@ -903,7 +907,7 @@ $('newGameForm').addEventListener('submit', (e) => {
     }
   }
   const color = new FormData($('newGameForm')).get('color');
-  newGame({ color, level: +$('levelInput').value, fen });
+  newGame({ color, level: pickedLevel, fen });
 });
 
 // ---------------------------------------------------------------------------
@@ -942,15 +946,35 @@ $('resignBtn').onclick = () => {
     clearTimeout(resignArmed);
     resignArmed = 0;
     btn.textContent = 'Resign';
+    btn.classList.remove('confirm');
     resign();
     return;
   }
-  btn.textContent = 'Confirm?';
-  resignArmed = setTimeout(() => { resignArmed = 0; btn.textContent = 'Resign'; }, 3000);
+  btn.textContent = 'Confirm resign';
+  btn.classList.add('confirm');
+  resignArmed = setTimeout(() => { resignArmed = 0; btn.textContent = 'Resign'; btn.classList.remove('confirm'); }, 3000);
 };
 
-$('soundBtn').onclick = () => { state.sound = !state.sound; save(); renderButtons(); };
-$('themeSelect').onchange = (e) => { state.theme = e.target.value; save(); render(); };
+function toggleMenu(open) {
+  const menu = $('settingsMenu');
+  const show = open ?? menu.hidden;
+  menu.hidden = !show;
+  $('settingsBtn').setAttribute('aria-expanded', String(show));
+}
+$('settingsBtn').onclick = (e) => { e.stopPropagation(); toggleMenu(); };
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('.settings')) toggleMenu(false);
+});
+$('themeSwatches').onclick = (e) => {
+  const b = e.target.closest('button[data-theme]');
+  if (!b) return;
+  state.theme = b.dataset.theme;
+  save();
+  render();
+};
+$('soundToggle').onchange = (e) => { state.sound = e.target.checked; save(); };
+$('evalToggle').onchange = (e) => { state.showEval = e.target.checked; save(); render(); };
+$('legalToggle').onchange = (e) => { state.showLegal = e.target.checked; save(); render(); };
 
 async function copy(text, what) {
   try {
@@ -984,7 +1008,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'h' || k === 'H') requestHint();
   else if (k === 'u' || k === 'U') takeBack();
   else if (k === 'n' || k === 'N') openNewGame();
-  else if (k === 'Escape') { state.selected = -1; $('promo').hidden = true; render(); }
+  else if (k === 'Escape') { state.selected = -1; $('promo').hidden = true; toggleMenu(false); render(); }
   else return;
   e.preventDefault();
 });
@@ -996,18 +1020,17 @@ window.addEventListener('resize', () => render());
 // ---------------------------------------------------------------------------
 
 (async function boot() {
+  $('logo').innerHTML = pieceSvg('N').replace('piece-svg pw', 'piece-svg logo-knight');
   const restored = load();
-  render();
-  try {
-    const info = await api('/api/info');
-    state.engineName = info.name || 'Endgame';
-    $('engineName').textContent = state.engineName;
-  } catch {
-    $('engineName').textContent = 'engine offline';
-    toast('Cannot reach the engine. Start it with: python3 gui/server.py', 6000);
-  }
   render();
   if (!restored) openNewGame();
   else if (isOver()) showGameOver();
-  else engineTurn();
+  try {
+    await engine.init();
+    state.engineReady = true;
+  } catch (e) {
+    toast(`Could not load the engine: ${e.message}`, 8000);
+  }
+  render();
+  if (state.engineReady && !isOver()) engineTurn();
 })();
