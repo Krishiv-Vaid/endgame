@@ -1,6 +1,7 @@
 import { Game, Position, START_FEN, fileOf, rankOf, sqName, moveToUci } from './chess.js';
 import { pieceSvg } from './pieces.js';
 import * as engine from './engine.js';
+import * as sfx from './sound.js';
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -781,58 +782,15 @@ function showPromotion(from, to, dragged) {
 // Sound (synthesised, no assets)
 // ---------------------------------------------------------------------------
 
-let audio = null;
-function ctx() {
-  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-  return audio;
-}
-
-function knock(freq, gain, dur = 0.09) {
-  const a = ctx();
-  const len = Math.floor(a.sampleRate * dur);
-  const buf = a.createBuffer(1, len, a.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 6);
-  const src = a.createBufferSource();
-  src.buffer = buf;
-  const filter = a.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.value = freq;
-  filter.Q.value = 1.4;
-  const g = a.createGain();
-  g.gain.value = gain;
-  src.connect(filter).connect(g).connect(a.destination);
-  src.start();
-}
-
-function tone(freq, start, dur, gain = 0.06) {
-  const a = ctx();
-  const o = a.createOscillator();
-  const g = a.createGain();
-  o.type = 'sine';
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(0, a.currentTime + start);
-  g.gain.linearRampToValueAtTime(gain, a.currentTime + start + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + start + dur);
-  o.connect(g).connect(a.destination);
-  o.start(a.currentTime + start);
-  o.stop(a.currentTime + start + dur + 0.02);
-}
-
 function sound(kind) {
   if (!state.sound) return;
-  try {
-    if (kind === 'move') knock(1500, 2.2);
-    else if (kind === 'capture') { knock(700, 3.2, 0.12); knock(1900, 1.2, 0.05); }
-    else if (kind === 'check') { knock(1500, 2); tone(880, 0.02, 0.18, 0.05); }
-    else if (kind === 'start') { tone(523, 0, 0.18); tone(784, 0.09, 0.25); }
-    else if (kind === 'end') { tone(659, 0, 0.3); tone(523, 0.12, 0.3); tone(392, 0.24, 0.5); }
-  } catch { /* audio unavailable */ }
+  try { sfx.play(kind); } catch { /* audio unavailable */ }
 }
 
 function playMoveSound(rec, posAfter) {
   if (posAfter.inCheck()) sound('check');
   else if (rec.captured) sound('capture');
+  else if (rec.flag === 'castle') sound('castle');
   else sound('move');
 }
 
@@ -1014,6 +972,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', () => render());
+document.addEventListener('pointerdown', () => { if (state.sound) sfx.unlock(); }, { capture: true });
 
 // ---------------------------------------------------------------------------
 // Boot
