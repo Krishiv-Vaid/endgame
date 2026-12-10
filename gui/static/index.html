@@ -2,29 +2,48 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Endgame — Play</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2322252b'/><path d='M30 80h40l-4-12H34z M38 66h24l4-24c0-10-8-18-16-18s-16 8-16 18z' fill='%23e8c37a'/></svg>">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1c1e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Play chess against the Endgame engine in your browser.">
+  <title>Endgame</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span class="brand-name">Endgame</span>
-      <span class="brand-sub" id="engineName">connecting…</span>
-    </div>
-    <div class="topbar-actions">
-      <label class="select-wrap" title="Board theme">
-        <span class="sr-only">Board theme</span>
-        <select id="themeSelect">
-          <option value="slate">Slate</option>
-          <option value="walnut">Walnut</option>
-          <option value="green">Tournament</option>
-          <option value="ice">Ice</option>
-        </select>
-      </label>
-      <button class="icon-btn" id="soundBtn" title="Sound on/off" aria-pressed="true"></button>
+    <a class="logo" href="./" aria-label="Endgame" id="logo"></a>
+    <div class="settings">
+      <button class="icon-btn" id="settingsBtn" aria-haspopup="true" aria-expanded="false" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+      <div class="menu" id="settingsMenu" hidden>
+        <div class="menu-row">
+          <span>Board</span>
+          <div class="swatches" id="themeSwatches" role="radiogroup" aria-label="Board theme">
+            <button data-theme="classic" title="Classic" role="radio"></button>
+            <button data-theme="green" title="Green" role="radio"></button>
+            <button data-theme="slate" title="Slate" role="radio"></button>
+            <button data-theme="sand" title="Sand" role="radio"></button>
+          </div>
+        </div>
+        <label class="menu-row switch-row">
+          <span>Evaluation bar</span>
+          <input type="checkbox" id="evalToggle" class="switch">
+        </label>
+        <label class="menu-row switch-row">
+          <span>Show legal moves</span>
+          <input type="checkbox" id="legalToggle" class="switch">
+        </label>
+        <label class="menu-row switch-row">
+          <span>Sound</span>
+          <input type="checkbox" id="soundToggle" class="switch">
+        </label>
+      </div>
     </div>
   </header>
 
@@ -46,16 +65,15 @@
           <span class="eval-label" id="evalLabel">0.0</span>
         </div>
         <div class="board-wrap">
-          <div class="board" id="board" data-theme="slate"></div>
+          <div class="board" id="board" data-theme="classic"></div>
           <svg class="arrows" id="arrows" viewBox="0 0 8 8" preserveAspectRatio="none"></svg>
           <div class="promo" id="promo" hidden></div>
           <div class="overlay" id="gameOver" hidden>
             <div class="result-card">
-              <div class="result-icon" id="resultIcon"></div>
               <h2 id="resultTitle"></h2>
               <p id="resultReason"></p>
               <div class="result-actions">
-                <button class="btn ghost" id="reviewBtn">Review</button>
+                <button class="btn" id="reviewBtn">Review</button>
                 <button class="btn primary" id="rematchBtn">Rematch</button>
               </div>
             </div>
@@ -77,20 +95,28 @@
     <aside class="panel">
       <div class="status" id="status">
         <span class="status-dot"></span>
-        <span id="statusText">Your move</span>
+        <span id="statusText">Loading engine…</span>
       </div>
 
       <div class="engine-line" id="engineLine"></div>
 
       <div class="moves" id="moves">
-        <div class="moves-empty">Moves will appear here.</div>
+        <div class="moves-empty">No moves yet.</div>
       </div>
 
       <div class="nav">
-        <button class="icon-btn" id="navFirst" title="First move (Home)">⏮</button>
-        <button class="icon-btn" id="navPrev" title="Previous move (←)">◀</button>
-        <button class="icon-btn" id="navNext" title="Next move (→)">▶</button>
-        <button class="icon-btn" id="navLast" title="Latest move (End)">⏭</button>
+        <button class="icon-btn" id="navFirst" title="First move (Home)" aria-label="First move">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18l-6-6 6-6M7 6v12"/></svg>
+        </button>
+        <button class="icon-btn" id="navPrev" title="Previous move (←)" aria-label="Previous move">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button class="icon-btn" id="navNext" title="Next move (→)" aria-label="Next move">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="icon-btn" id="navLast" title="Latest move (End)" aria-label="Latest move">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18l6-6-6-6M17 6v12"/></svg>
+        </button>
       </div>
 
       <div class="actions">
@@ -98,13 +124,12 @@
         <button class="btn" id="undoBtn" title="Take back your last move (U)">Take back</button>
         <button class="btn" id="flipBtn" title="Flip the board (F)">Flip</button>
         <button class="btn" id="drawBtn" title="Offer a draw">Offer draw</button>
-        <button class="btn danger" id="resignBtn" title="Resign the game">Resign</button>
+        <button class="btn" id="resignBtn" title="Resign the game">Resign</button>
         <button class="btn primary" id="newGameBtn">New game</button>
       </div>
 
       <div class="export">
         <button class="link-btn" id="copyPgnBtn">Copy PGN</button>
-        <span>·</span>
         <button class="link-btn" id="copyFenBtn">Copy FEN</button>
       </div>
     </aside>
@@ -125,19 +150,18 @@
 
       <div class="field">
         <div class="field-label">Strength <span class="level-name" id="levelName"></span></div>
-        <input type="range" id="levelInput" name="level" min="1" max="8" step="1" value="4">
-        <div class="level-scale"><span>Beginner</span><span>Maximum</span></div>
+        <div class="levels" id="levels" role="radiogroup"></div>
         <div class="level-desc" id="levelDesc"></div>
       </div>
 
       <details class="field fen-field">
         <summary>Start from a position (FEN)</summary>
-        <input type="text" id="fenInput" placeholder="Leave empty for the standard start position" spellcheck="false" autocomplete="off">
+        <input type="text" id="fenInput" placeholder="Leave empty for the normal start position" spellcheck="false" autocomplete="off" autocapitalize="off">
         <div class="fen-error" id="fenError"></div>
       </details>
 
       <div class="modal-actions">
-        <button class="btn ghost" value="cancel" formnovalidate id="cancelNewGame">Cancel</button>
+        <button class="btn" value="cancel" formnovalidate id="cancelNewGame">Cancel</button>
         <button class="btn primary" value="start" id="startGameBtn">Play</button>
       </div>
     </form>
