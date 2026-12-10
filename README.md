@@ -6,23 +6,21 @@ A UCI chess engine written from scratch in C++20: bitboard move generation, alph
 
 ## Play in your browser
 
-The repository includes a board you can play the engine on, with no GUI to install:
+**[krishiv-vaid.github.io/endgame](https://krishiv-vaid.github.io/endgame/)**: open the link on a computer or phone and play. Nothing to install. On a phone, "Add to Home Screen" makes it open like an app.
 
-```sh
-gui/play.sh
-```
+The engine runs inside the page: the same C++ search, compiled to WebAssembly (`gui/wasm/build.sh`) and run in a Web Worker. The Pages workflow rebuilds and republishes it on every push to `main`.
 
-This builds the engine on first run (CMake, as below), starts a small local server and opens `http://localhost:8080`. If the engine is already built, `python3 gui/server.py` does the same (Python 3.8+, standard library only; `--engine PATH` to use another binary, `--port`, `--hash`).
-
-- Choose White, Black or random, and one of eight strength levels: Beginner (one ply, with deliberate mistakes) up to Maximum (three seconds per move at full strength). You can also start from any FEN.
-- Click or drag to move; legal moves are marked on the board, with promotion picker, check highlight and last-move highlight.
-- Move list in SAN with review (arrow keys), evaluation bar and principal variation from the engine, captured material.
-- Hint, take back, flip board, offer a draw, resign, copy PGN / FEN. Checkmate, stalemate, repetition, fifty-move rule and insufficient material are detected.
-- The game in progress is kept in the browser, so a reload continues it. Four board themes; sound can be switched off.
+- Play White, Black or a random colour at one of eight levels, from Beginner (one ply, with deliberate mistakes) to Maximum (three seconds per move at full strength). You can also start from any FEN.
+- Tap or drag to move; legal moves are marked, with a promotion picker and check / last-move highlights.
+- Move list with review, captured material, an optional evaluation bar with the engine's line, hint, take back, flip, draw offer, resign, PGN / FEN export.
+- Checkmate, stalemate, repetition, the fifty-move rule and insufficient material are detected. A game in progress survives a reload.
+- Settings: four board themes, evaluation bar on/off, legal-move markers on/off, sound on/off.
 
 Keyboard: `←` `→` step through moves, `Home` / `End`, `F` flip, `H` hint, `U` take back, `N` new game.
 
-The browser only checks the rules (`gui/static/chess.js`, tested against the same perft suite as the engine with `node gui/tests/perft.mjs`); every engine move comes from the `endgame` binary over UCI.
+**Running it locally.** `gui/play.sh` builds the native engine on first run and serves the board at `http://localhost:8080` (`python3 gui/server.py` if it is already built; `--engine`, `--port`, `--hash`). Without the WebAssembly build, the page uses the native engine through that server; after `gui/wasm/build.sh` (needs Emscripten) it uses WebAssembly, and any static file server for `gui/static` works.
+
+The page itself only checks the rules (`gui/static/chess.js`, tested against the engine's perft suite with `node gui/tests/perft.mjs`); every engine move comes from Endgame.
 
 ## Strength
 

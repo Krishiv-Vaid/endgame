@@ -1,0 +1,68 @@
+name: Pages
+
+# Builds the engine to WebAssembly and publishes the browser board (gui/static)
+# to GitHub Pages, so the game can be played from a link on any device.
+
+on:
+  push:
+    branches: [main]
+    paths: ['gui/**', 'src/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Emscripten
+        run: sudo apt-get update && sudo apt-get install -y emscripten
+
+      - name: Build engine (WebAssembly)
+        run: gui/wasm/build.sh
+
+      - name: Check the WebAssembly engine finds a move
+        run: |
+          cat > /tmp/check.cjs <<'JS'
+          const fs = require('fs');
+          const dir = process.cwd() + '/gui/static/engine/';
+          require(dir + 'endgame.js')({ wasmBinary: fs.readFileSync(dir + 'endgame.wasm'), print: () => {} }).then((M) => {
+            M.ccall('eg_init', null, ['number'], [16]);
+            const best = M.ccall('eg_search', 'string', ['string', 'string', 'number', 'number'],
+              ['6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', '', 6, 0]);
+            console.log('bestmove', best);
+            if (best !== 'a1a8') process.exit(1);
+          });
+          JS
+          node /tmp/check.cjs
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp -r gui/static/. _site/
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
