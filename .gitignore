@@ -87,3 +87,6 @@ __pycache__/
 
 # fastchess autosave/resume state
 config.json
+
+# WebAssembly engine for the browser GUI (built by gui/wasm/build.sh / the Pages workflow)
+/gui/static/engine/
