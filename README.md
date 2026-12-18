@@ -14,7 +14,7 @@ The engine runs inside the page: the same C++ search, compiled to WebAssembly (`
 - Tap or drag to move; legal moves are marked, with a promotion picker and check / last-move highlights.
 - Move list with review, captured material, an optional evaluation bar with the engine's line, hint, take back, flip, draw offer, resign, PGN / FEN export.
 - Checkmate, stalemate, repetition, the fifty-move rule and insufficient material are detected. A game in progress survives a reload.
-- Settings: four board themes, evaluation bar on/off, legal-move markers on/off, sound on/off.
+- Settings: four board themes, evaluation bar on/off, legal-move markers on/off. The board is silent.
 
 Keyboard: `←` `→` step through moves, `Home` / `End`, `F` flip, `H` hint, `U` take back, `N` new game.
 
