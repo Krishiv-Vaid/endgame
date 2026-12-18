@@ -32,6 +32,15 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .logo:hover { opacity: 1; }
 .logo svg { width: 100%; height: 100%; display: block; }
 
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.ext-link {
+  display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  color: var(--text); text-decoration: none; background: var(--surface-2); border: 1px solid var(--line);
+}
+.ext-link:hover { background: var(--surface-3); }
+.ext-link svg { width: 16px; height: 16px; }
+.menu-link { color: var(--text); text-decoration: none; }
+.menu-link:hover { background: var(--surface-2); }
 .settings { position: relative; }
 .menu {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; width: 250px;

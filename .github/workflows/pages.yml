@@ -71,5 +71,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # While the repository's Pages source is still "Deploy from a branch",
+      # GitHub's own README deploy runs on every push too, and whichever
+      # finishes last is what the site shows. Waiting makes the board win.
+      # Once the source is "GitHub Actions" this wait can go.
+      - name: Let the branch deploy finish first
+        run: sleep 120
+
       - id: deployment
         uses: actions/deploy-pages@v4
