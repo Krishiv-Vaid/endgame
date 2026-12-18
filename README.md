@@ -6,7 +6,7 @@ A UCI chess engine written from scratch in C++20: bitboard move generation, alph
 
 ## Play in your browser
 
-**[krishiv-vaid.github.io/endgame](https://krishiv-vaid.github.io/endgame/)**: open the link on a computer or phone and play. Nothing to install. On a phone, "Add to Home Screen" makes it open like an app.
+**[krishiv-vaid.github.io/endgame](https://krishiv-vaid.github.io/endgame/)**: open the link on a computer or phone and play. Nothing to install. The page's **Review extension** button downloads the browser extension (below). On a phone, "Add to Home Screen" makes it open like an app.
 
 The engine runs inside the page: the same C++ search, compiled to WebAssembly (`gui/wasm/build.sh`) and run in a Web Worker. The Pages workflow rebuilds and republishes it on every push to `main`.
 
