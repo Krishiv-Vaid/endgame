@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Endgame Game Review",
+  "version": "1.0.0",
+  "description": "Review your finished Lichess and Chess.com games with the Endgame engine at any of its eight levels.",
+  "icons": { "128": "icon-128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Endgame Game Review", "default_icon": { "128": "icon-128.png" } },
+  "permissions": ["activeTab", "storage"],
+  "host_permissions": ["https://lichess.org/*", "https://api.chess.com/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "browser_specific_settings": {
+    "gecko": { "id": "endgame-review@krishiv-vaid.github.io", "strict_min_version": "112.0" }
+  }
+}

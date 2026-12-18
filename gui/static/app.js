@@ -2,23 +2,12 @@ import { Game, Position, START_FEN, fileOf, rankOf, sqName, moveToUci } from './
 import { pieceSvg } from './pieces.js';
 import * as engine from './engine.js';
 import * as sfx from './sound.js';
+import { LEVELS } from './levels.js';
 
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
 
-// `random` is the chance of playing a random legal move instead of the engine's
-// choice, which is what makes the lowest levels beatable.
-const LEVELS = [
-  { name: 'Beginner', depth: 1, random: 0.45, desc: 'Barely looks ahead and blunders often. A gentle start.' },
-  { name: 'Novice', depth: 1, random: 0.2, desc: 'Sees one move ahead, with frequent mistakes.' },
-  { name: 'Casual', depth: 2, random: 0.08, desc: 'Spots simple tactics but still slips up.' },
-  { name: 'Club', depth: 4, random: 0.02, desc: 'Solid club player. Punishes loose pieces.' },
-  { name: 'Strong', depth: 6, desc: 'Calculates six plies deep. A real fight.' },
-  { name: 'Expert', depth: 9, movetime: 2000, desc: 'Deep search, up to two seconds a move.' },
-  { name: 'Master', movetime: 1000, desc: 'Full strength with one second per move.' },
-  { name: 'Maximum', movetime: 3000, desc: 'Full strength with three seconds per move. Good luck.' },
-];
 const HINT_MS = 800;
 const MIN_BOT_DELAY_MS = 450;
 const STORE_KEY = 'endgame.gui.v1';

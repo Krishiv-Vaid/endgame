@@ -22,6 +22,20 @@ Keyboard: `←` `→` step through moves, `Home` / `End`, `F` flip, `H` hint, `U
 
 The page itself only checks the rules (`gui/static/chess.js`, tested against the engine's perft suite with `node gui/tests/perft.mjs`); every engine move comes from Endgame.
 
+## Review your games (browser extension)
+
+A Chrome / Edge / Firefox extension that reviews your **finished** Lichess and Chess.com games with Endgame. Pick a side and one of the eight levels, and for each of your moves it shows the move that level would have played instead, as an arrow on the board and next to your move in the move list. It also counts how often your move matched.
+
+**Install.** Download [endgame-extension.zip](https://krishiv-vaid.github.io/endgame/endgame-extension.zip) and unzip it.
+- Chrome / Edge: open `chrome://extensions`, turn on Developer mode, click *Load unpacked* and pick the unzipped folder.
+- Firefox: open `about:debugging#/runtime/this-firefox`, click *Load Temporary Add-on* and pick `manifest.json` in the folder. Firefox removes it again on restart.
+
+**Use.** Open a finished game on Lichess or Chess.com and click the extension's icon, then *Review this game*. You can also paste a PGN. To review Chess.com games, enter your Chess.com username in the popup.
+
+**Finished games only.** The extension doesn't run on the game page. It reads the tab's address only when you click its icon. Lichess games must report a finished status. Chess.com games are looked up in your public archive, which only lists games that have ended. A pasted PGN must have a result. Games in progress are refused. The engine runs inside the extension as WebAssembly, so nothing is sent anywhere except the request that loads the game.
+
+**Building it.** `extension/build.sh` builds the WebAssembly engine if needed (Emscripten) and assembles `extension/dist/endgame-extension/` (load this unpacked) plus the zip. The Pages workflow publishes the zip. Tests: `node extension/tests/games.mjs`.
+
 ## Strength
 
 Every number here comes from games, never from depth or speed.
