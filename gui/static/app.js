@@ -1,7 +1,6 @@
 import { Game, Position, START_FEN, fileOf, rankOf, sqName, moveToUci } from './chess.js';
 import { pieceSvg } from './pieces.js';
 import * as engine from './engine.js';
-import * as sfx from './sound.js';
 import { LEVELS } from './levels.js';
 
 // ---------------------------------------------------------------------------
@@ -35,7 +34,6 @@ const state = {
   theme: 'classic',
   showEval: true,
   showLegal: true,
-  sound: true,
   lastAnimatedPly: -1,
 };
 
@@ -56,7 +54,6 @@ function save() {
     outcome: state.outcome,
     flipped: state.flipped,
     theme: state.theme,
-    sound: state.sound,
     showEval: state.showEval,
     showLegal: state.showLegal,
   }));
@@ -69,7 +66,6 @@ function load() {
     state.theme = ['classic', 'green', 'slate', 'sand'].includes(s.theme) ? s.theme : 'classic';
     state.showEval = s.showEval !== false;
     state.showLegal = s.showLegal !== false;
-    state.sound = s.sound !== false;
     state.level = s.level || 4;
     if (!s.startFen) return false;
     const g = new Game(s.startFen);
@@ -186,11 +182,9 @@ function makeMove(move) {
   state.hint = null;
   state.hintToken++;
   state.viewPly = g.moves.length;
-  playMoveSound(rec, g.pos);
   save();
   render();
   if (isOver()) {
-    sound('end');
     showGameOver();
   } else if (g.pos.turn !== state.player) {
     engineTurn();
@@ -214,7 +208,6 @@ function newGame({ color, level, fen }) {
   engine.newGame();
   save();
   render();
-  sound('start');
   engineTurn();
 }
 
@@ -243,7 +236,6 @@ function resign() {
   state.outcome = { result: state.player === 'w' ? '0-1' : '1-0', reason: 'resignation' };
   save();
   render();
-  sound('end');
   showGameOver();
 }
 
@@ -260,7 +252,6 @@ function offerDraw() {
     state.outcome = { result: '1/2-1/2', reason: 'agreement' };
     save();
     render();
-    sound('end');
     showGameOver();
   } else {
     toast(g.moves.length < 30 ? `${shortName()} declines: it's too early for a draw.` : `${shortName()} declines the draw.`);
@@ -605,7 +596,6 @@ function renderButtons() {
   $('resignBtn').disabled = over || !g.moves.length;
   $('navFirst').disabled = $('navPrev').disabled = state.viewPly === 0;
   $('navNext').disabled = $('navLast').disabled = atLive();
-  $('soundToggle').checked = state.sound;
   $('evalToggle').checked = state.showEval;
   $('legalToggle').checked = state.showLegal;
   document.querySelectorAll('#themeSwatches button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === state.theme)));
@@ -768,23 +758,6 @@ function showPromotion(from, to, dragged) {
 }
 
 // ---------------------------------------------------------------------------
-// Sound (synthesised, no assets)
-// ---------------------------------------------------------------------------
-
-function sound(kind) {
-  if (!state.sound) return;
-  try { sfx.play(kind); } catch { /* audio unavailable */ }
-}
-
-function playMoveSound(rec, posAfter) {
-  if (posAfter.inCheck()) sound('check');
-  else if (rec.captured) sound('capture');
-  else if (rec.flag === 'castle') sound('castle');
-  else sound('move');
-}
-
-
-// ---------------------------------------------------------------------------
 // Toast
 // ---------------------------------------------------------------------------
 
@@ -919,7 +892,6 @@ $('themeSwatches').onclick = (e) => {
   save();
   render();
 };
-$('soundToggle').onchange = (e) => { state.sound = e.target.checked; save(); };
 $('evalToggle').onchange = (e) => { state.showEval = e.target.checked; save(); render(); };
 $('legalToggle').onchange = (e) => { state.showLegal = e.target.checked; save(); render(); };
 
@@ -961,7 +933,6 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', () => render());
-document.addEventListener('pointerdown', () => { if (state.sound) sfx.unlock(); }, { capture: true });
 
 // ---------------------------------------------------------------------------
 // Boot
