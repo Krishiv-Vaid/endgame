@@ -119,6 +119,9 @@ jobs:
       - name: Move generator perft + rules
         run: node gui/tests/perft.mjs
 
+      - name: Browser extension (game loading)
+        run: SKIP_ENGINE=1 extension/build.sh && node extension/tests/games.mjs
+
       - name: Server smoke test
         run: |
           sudo apt-get update && sudo apt-get install -y ninja-build
