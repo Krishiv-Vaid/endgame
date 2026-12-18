@@ -45,3 +45,13 @@ assert.throws(() => fromPgn('[Result "*"]\n1. e4 e5 *'), NotFinished);
 assert.throws(() => fromPgn('1. e4 e5'), NotFinished);
 assert.throws(() => fromPgn('1. e4 e9 1-0'), /Could not read move 2/);
 console.log('extension games: ok');
+
+// Opening book.
+const { bookLookup } = await import('../dist/endgame-extension/book.js');
+const sic = fromPgn('1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Qd2 Qc7 1-0').game;
+assert.equal(bookLookup(sic.positions[1]), 'King\'s Pawn Game');
+assert.equal(bookLookup(sic.positions[10]), 'Sicilian Defense: Najdorf Variation');
+assert.equal(bookLookup(sic.positions[12]), undefined);
+// Transposition: 1. Nf3 d5 2. d4 reaches a Queen's Pawn position by another order.
+assert.notEqual(bookLookup(fromPgn('1. Nf3 d5 2. d4 1-0').game.positions[3]), undefined);
+console.log('extension book: ok');
