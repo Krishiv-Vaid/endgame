@@ -34,9 +34,10 @@ A Chrome / Edge / Firefox extension that reviews your **finished** Lichess and C
 | Excellent `✓` / Good `○` | A different move that loses less than 2% / 5% of your winning chance |
 | Inaccuracy `?!` / Mistake `?` / Blunder `??` | Loses 5–10% / 10–20% / 20% or more |
 | Miss `✕` | Your opponent's last move gave you a chance worth 10% or more, and your move gave it back |
+| Book | An opening move: every position so far is in the opening book |
 | Forced `□` | The only legal move |
 
-Winning chance uses the same win-probability curve as Lichess, and accuracy uses Lichess's accuracy formula. To find "Great" moves, the engine also searches each position once more with its best move left out (`SearchLimits::exclude`), for a second. A 40-move game takes about four to five minutes to analyse. The result is saved, so opening the game again is instant.
+Winning chance uses the same win-probability curve as Lichess, and accuracy uses Lichess's accuracy formula (book moves are left out). The opening book is every position in the [Lichess opening list](https://github.com/lichess-org/chess-openings) (CC0): about 8,000 positions under 3,200 opening names, matched by position, so transpositions count. The page names the opening, and stepping through moves plays a soft wooden click (switch it off under the board). `node extension/tools/build-book.mjs <folder>` rebuilds `extension/src/book.js` from that list's `a.tsv` – `e.tsv`. To find "Great" moves, the engine also searches each position once more with its best move left out (`SearchLimits::exclude`), for a second. A 40-move game takes about four to five minutes to analyse. The result is saved, so opening the game again is instant.
 
 **How strong is level 8?** It hasn't been measured. An earlier build measured 2045 ± 26 on the CCRL Blitz scale at 10 seconds + 0.1 seconds per game. Since then, 1.0 has gained about 225 Elo in self-play tests, which usually overstates the gain against other engines. Level 8 also thinks for much longer, 3 seconds per position, but runs as WebAssembly, which is slower than the native build. A rough estimate is **about 2350 on the CCRL scale (likely 2200–2500)**. CCRL is a scale for engines and doesn't convert directly to Chess.com or Lichess ratings.
 

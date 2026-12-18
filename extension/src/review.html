@@ -35,13 +35,14 @@
         <button class="btn" id="next" title="Next (→)">›</button>
         <button class="btn" id="last" title="Last (End)">»</button>
         <button class="btn" id="flip" title="Flip board (F)">Flip</button>
+        <label class="sound-toggle"><input type="checkbox" id="sound" checked> Sound</label>
       </div>
     </div>
 
     <aside class="panel">
       <div class="engine-card">
         <strong>Level 8 · Maximum</strong>
-        <span class="muted small">Full strength, 3 seconds per position. Estimated strength about 2350 on the CCRL engine scale (not yet measured).</span>
+        <span class="muted small">Full strength, 3 s per position · about 2350 CCRL (estimate)</span>
       </div>
       <div class="analyze-row">
         <button id="analyze" class="btn primary">Analyze</button>
@@ -49,6 +50,7 @@
       </div>
       <div id="progress" class="progress" hidden><div></div></div>
       <table id="summary" class="summary"></table>
+      <p id="opening" class="opening"></p>
       <p id="detail" class="detail"></p>
       <ol id="moves" class="moves"></ol>
     </aside>

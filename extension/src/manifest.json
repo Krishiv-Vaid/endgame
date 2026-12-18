@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Endgame Game Review",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Review your finished Lichess and Chess.com games with the Endgame engine at full strength: every move labelled from Brilliant to Blunder.",
   "icons": { "128": "icon-128.png" },
   "action": { "default_popup": "popup.html", "default_title": "Endgame Game Review", "default_icon": { "128": "icon-128.png" } },
