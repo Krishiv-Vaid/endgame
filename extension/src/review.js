@@ -1,12 +1,14 @@
 // Review page: replays a finished game, searches every position at level 8
 // and labels each move (Brilliant, Great, Best, ... Blunder).
 
-import { fileOf, rankOf, sqFromName } from './chess.js';
+import { fileOf, rankOf, sqFromName, START_FEN } from './chess.js';
 import { pieceSvg } from './pieces.js';
 import { LEVELS } from './levels.js';
 import * as engine from './engine.js';
 import { fromLichess, fromChessCom, fromPgn } from './games.js';
 import { CLASSES, classify, toCp, winChance } from './classify.js';
+import { bookLookup } from './book.js';
+import * as sfx from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const api = globalThis.browser ?? globalThis.chrome;
@@ -22,6 +24,9 @@ const state = {
   flipped: false,
   evals: [], // evals[i] = { cp, best, pv } for positions[i], side to move's view
   probes: [], // probes[i] = centipawns of the second-best move in positions[i]
+  book: [], // book[i]: move i is an opening-book move
+  openings: [], // openings[k]: name of the opening after k moves ('' if none yet)
+  sound: true,
   running: false,
   token: 0,
   engineReady: null,
@@ -45,7 +50,9 @@ function hash(s) {
 async function load() {
   const params = new URLSearchParams(location.search);
   const src = params.get('src');
-  const saved = await api.storage.local.get(['chesscomUser', 'lichessUser']);
+  const saved = await api.storage.local.get(['chesscomUser', 'lichessUser', 'sound']);
+  state.sound = saved.sound !== false;
+  $('sound').checked = state.sound;
 
   if (src === 'lichess' || src === 'chesscom') {
     showMessage('Loading the game…');
@@ -85,6 +92,7 @@ async function start(info, username) {
   const cached = (await api.storage.local.get(state.key))[state.key];
   if (cached) { state.evals = cached.evals || []; state.probes = cached.probes || []; }
   fillGameOver();
+  findBook();
 
   state.engineReady = engine.init();
   state.engineReady.catch((e) => showMessage(`The engine failed to load: ${e.message}`));
@@ -100,6 +108,23 @@ function fillGameOver() {
   if (st.over && !state.evals[n]) {
     state.evals[n] = { cp: st.reason === 'checkmate' ? -MATE_CP : 0, best: '', pv: [] };
   }
+}
+
+// Book moves: the game's moves from the standard start position for as long
+// as every position reached is in the opening book.
+function findBook() {
+  const g = state.info.game;
+  state.book = [];
+  state.openings = [''];
+  let inBook = g.startFen === START_FEN;
+  let name = '';
+  g.moves.forEach((_, i) => {
+    const hit = inBook ? bookLookup(g.positions[i + 1]) : undefined;
+    inBook = hit !== undefined;
+    state.book[i] = inBook;
+    if (hit) name = hit;
+    state.openings[i + 1] = name;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -169,7 +194,7 @@ function setProgress() {
 // Rendering
 // ---------------------------------------------------------------------------
 
-const results = () => game().moves.map((_, i) => classify(game(), state.evals, state.probes, i));
+const results = () => game().moves.map((_, i) => classify(game(), state.evals, state.probes, i, state.book));
 
 function formatCp(cp) {
   if (cp >= MATE_CP - 1000) return `M${MATE_CP - cp}`;
@@ -237,14 +262,14 @@ function arrow(uci) {
 }
 
 function renderSummary(res) {
-  const order = ['brilliant', 'great', 'best', 'excellent', 'good', 'forced', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+  const order = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'forced', 'inaccuracy', 'mistake', 'miss', 'blunder'];
   const count = { w: {}, b: {} };
   const acc = { w: [], b: [] };
   res.forEach((r, i) => {
     if (!r) return;
     const side = game().positions[i].turn;
     count[side][r.cls] = (count[side][r.cls] || 0) + 1;
-    acc[side].push(r.accuracy);
+    if (r.accuracy !== null) acc[side].push(r.accuracy);
   });
   const avg = (a) => (a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '–');
   let html = `<tr><th></th><th>${state.info.white}</th><th>${state.info.black}</th></tr>`;
@@ -264,7 +289,8 @@ function renderDetail(res) {
   const cp = whiteCp(state.view);
   const evalText = cp === null ? '' : ` Evaluation ${formatCp(cp)}.`;
   let text;
-  if (r.cls === 'forced') text = `${m.san} was the only legal move.`;
+  if (r.cls === 'book') text = `${m.san} is a book move.`;
+  else if (r.cls === 'forced') text = `${m.san} was the only legal move.`;
   else if (CLASSES[r.cls].good) text = `${m.san} is ${label.toLowerCase() === 'excellent' ? 'an excellent' : `a ${label.toLowerCase()}`} move.`
     + (r.cls === 'brilliant' ? ' A strong sacrifice.' : r.cls === 'great' ? ' The only move that keeps the position.' : '')
     + (r.best !== m.uci && r.bestSan ? ` Best was ${r.bestSan}.` : '');
@@ -274,15 +300,20 @@ function renderDetail(res) {
 
 function renderMoves(res) {
   const first = game().positions[0];
-  let html = '';
-  game().moves.forEach((m, i) => {
-    const white = game().positions[i].turn === 'w';
-    const num = first.fullmove + Math.floor((i + (first.turn === 'b' ? 1 : 0)) / 2);
-    if (white || i === 0) html += `<li class="num">${num}.${white ? '' : '..'}</li>`;
-    if (i === 0 && !white) html += '<li></li>';
+  const cell = (i) => {
+    const m = game().moves[i];
+    if (!m) return '<span class="mv empty"></span>';
     const r = res[i];
-    html += `<li class="mv${i === state.view - 1 ? ' current' : ''}${r ? ` c-${r.cls}` : ''}" data-ply="${i + 1}">${r ? badge(r.cls) : ''}${m.san}</li>`;
-  });
+    return `<span class="mv${i === state.view - 1 ? ' current' : ''}" data-ply="${i + 1}">`
+      + `<span class="mark">${r ? badge(r.cls) : ''}</span><span class="san">${m.san}</span></span>`;
+  };
+  let html = '';
+  // Pair moves into rows; a game that starts with Black to move has an empty first cell.
+  const offset = first.turn === 'b' ? 1 : 0;
+  for (let row = 0; row * 2 - offset < game().moves.length; row++) {
+    const w = row * 2 - offset;
+    html += `<li><span class="num">${first.fullmove + row}.</span>${w >= 0 ? cell(w) : '<span class="mv empty">…</span>'}${cell(w + 1)}</li>`;
+  }
   $('moves').innerHTML = html;
   $('moves').querySelector('.current')?.scrollIntoView({ block: 'nearest' });
 }
@@ -294,6 +325,7 @@ function render() {
   renderSummary(res);
   renderDetail(res);
   renderMoves(res);
+  $('opening').textContent = state.openings[state.view] || state.openings.findLast((x) => x) || '';
   const left = remaining().length;
   $('analyze').textContent = state.running ? 'Stop' : left ? (left < game().positions.length ? 'Resume analysis' : 'Analyze') : 'Analyzed';
   $('analyze').disabled = !state.running && !left;
@@ -306,8 +338,17 @@ function render() {
 // ---------------------------------------------------------------------------
 
 function go(view) {
-  state.view = Math.max(0, Math.min(game().moves.length, view));
+  view = Math.max(0, Math.min(game().moves.length, view));
+  if (view !== state.view && view > 0) playMoveSound(view - 1);
+  state.view = view;
   render();
+}
+
+function playMoveSound(i) {
+  if (!state.sound) return;
+  const m = game().moves[i];
+  const kind = game().positions[i + 1].inCheck() ? 'check' : m.captured ? 'capture' : m.flag === 'castle' ? 'castle' : 'move';
+  try { sfx.play(kind); } catch { /* audio unavailable */ }
 }
 
 $('first').onclick = () => go(0);
@@ -316,6 +357,8 @@ $('next').onclick = () => go(state.view + 1);
 $('last').onclick = () => go(game().moves.length);
 $('flip').onclick = () => { state.flipped = !state.flipped; render(); };
 $('analyze').onclick = analyze;
+$('sound').onchange = (e) => { state.sound = e.target.checked; api.storage.local.set({ sound: state.sound }); };
+document.addEventListener('pointerdown', () => { if (state.sound) sfx.unlock(); }, { capture: true });
 $('moves').onclick = (e) => {
   const li = e.target.closest('[data-ply]');
   if (li) go(+li.dataset.ply);

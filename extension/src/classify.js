@@ -13,6 +13,7 @@ export const CLASSES = {
   best: { label: 'Best', symbol: '★', good: true },
   excellent: { label: 'Excellent', symbol: '✓', good: true },
   good: { label: 'Good', symbol: '○', good: true },
+  book: { label: 'Book', symbol: '<svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor"><path d="M1 3c2-1 4.5-1 7 .8C10.5 2 13 2 15 3v10c-2-1-4.5-1-7 .8C5.5 12 3 12 1 13z"/></svg>', good: true },
   forced: { label: 'Forced', symbol: '□', good: true },
   inaccuracy: { label: 'Inaccuracy', symbol: '?!' },
   mistake: { label: 'Mistake', symbol: '?' },
@@ -71,13 +72,15 @@ function isSacrifice(pos, line) {
 
 // evals[i]: { cp, best, pv } for positions[i], from its side to move's view.
 // probes[i]: centipawns of the best move other than evals[i].best (or undefined).
+// book[i]: move i is an opening-book move (labelled Book, left out of accuracy).
 // Returns { cls, best, bestSan, before, after, accuracy } for move i, or null if
 // the evaluations it needs aren't ready.
-export function classify(game, evals, probes, i) {
+export function classify(game, evals, probes, i, book = []) {
   const pos = game.positions[i];
   const move = game.moves[i];
   const here = evals[i];
   const next = evals[i + 1];
+  if (book[i]) return { cls: 'book', best: here?.best || '', bestSan: '', accuracy: null };
   if (!here || !next) return null;
 
   const legal = pos.legalMoves();
