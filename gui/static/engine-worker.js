@@ -22,14 +22,14 @@ EndgameModule({
   printErr: () => {},
 }).then((M) => {
   M.ccall('eg_init', null, ['number'], [32]);
-  const search = M.cwrap('eg_search', 'string', ['string', 'string', 'number', 'number']);
+  const search = M.cwrap('eg_search', 'string', ['string', 'string', 'number', 'number', 'string']);
   self.onmessage = (e) => {
     const d = e.data;
     if (d.type === 'newgame') {
       M.ccall('eg_new_game', null, [], []);
     } else if (d.type === 'search') {
       lines = [];
-      const best = search(d.fen, (d.moves || []).join(' '), d.depth || 0, d.movetime || 0);
+      const best = search(d.fen, (d.moves || []).join(' '), d.depth || 0, d.movetime || 0, d.exclude || '');
       const info = [...lines].reverse().find((l) => l.startsWith('info') && l.includes(' pv '));
       postMessage({ type: 'result', id: d.id, bestmove: best || null, ...(info ? parseInfo(info) : {}) });
     }
