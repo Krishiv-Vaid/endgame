@@ -120,7 +120,7 @@ jobs:
         run: node gui/tests/perft.mjs
 
       - name: Browser extension (game loading)
-        run: SKIP_ENGINE=1 extension/build.sh && node extension/tests/games.mjs
+        run: SKIP_ENGINE=1 extension/build.sh && node extension/tests/games.mjs && node extension/tests/classify.mjs
 
       - name: Server smoke test
         run: |

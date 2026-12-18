@@ -33,8 +33,11 @@ EMSCRIPTEN_KEEPALIVE void eg_new_game() {
     if (g_engine) g_engine->new_game();
 }
 
-// moves: space-separated UCI moves played from `fen`. Returns "" on bad input.
-EMSCRIPTEN_KEEPALIVE const char* eg_search(const char* fen, const char* moves, int depth, int movetime) {
+// moves: space-separated UCI moves played from `fen`. exclude: a root move to
+// leave out ("" for none), to find the best alternative. Returns "" on bad input
+// or when no other move is left.
+EMSCRIPTEN_KEEPALIVE const char* eg_search(const char* fen, const char* moves, int depth, int movetime,
+                                           const char* exclude) {
     g_result.clear();
     Position pos;
     if (!g_engine || !pos.set(fen)) return g_result.c_str();
@@ -46,6 +49,7 @@ EMSCRIPTEN_KEEPALIVE const char* eg_search(const char* fen, const char* moves, i
         pos.make_move(m);
     }
     SearchLimits limits;
+    if (exclude && *exclude && !(limits.exclude = pos.uci_to_move(exclude))) return g_result.c_str();
     limits.start_time = now_ms();
     if (depth > 0) limits.depth = depth;
     if (movetime > 0) limits.movetime = movetime;

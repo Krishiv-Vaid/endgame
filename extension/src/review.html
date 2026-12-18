@@ -22,13 +22,12 @@
 
   <main id="main" hidden>
     <div class="board-col">
-      <div class="board-wrap">
-        <div id="board" class="board"></div>
-        <svg id="arrows" class="arrows" viewBox="0 0 8 8"></svg>
-      </div>
-      <div class="legend">
-        <span><i class="key yours"></i>Your move</span>
-        <span><i class="key level"></i><span id="legendLevel">Level move</span></span>
+      <div class="board-row">
+        <div id="evalBar" class="eval-bar"><div class="eval-fill"></div><span class="eval-label"></span></div>
+        <div class="board-wrap">
+          <div id="board" class="board"></div>
+          <svg id="arrows" class="arrows" viewBox="0 0 8 8"></svg>
+        </div>
       </div>
       <div class="nav">
         <button class="btn" id="first" title="First (Home)">«</button>
@@ -40,23 +39,18 @@
     </div>
 
     <aside class="panel">
-      <div class="row">
-        <span class="label">Review moves of</span>
-        <div class="seg" id="side">
-          <button data-side="w">White</button><button data-side="b">Black</button>
-        </div>
+      <div class="engine-card">
+        <strong>Level 8 · Maximum</strong>
+        <span class="muted small">Full strength, 3 seconds per position. Estimated strength about 2350 on the CCRL engine scale (not yet measured).</span>
       </div>
-      <div class="row">
-        <span class="label">Compare with level</span>
-        <div class="seg levels" id="levels"></div>
+      <div class="analyze-row">
+        <button id="analyze" class="btn primary">Analyze</button>
+        <span id="status" class="muted small"></span>
       </div>
-      <p id="levelDesc" class="muted small"></p>
-      <button id="analyze" class="btn primary">Analyze</button>
       <div id="progress" class="progress" hidden><div></div></div>
-      <p id="summary" class="summary"></p>
+      <table id="summary" class="summary"></table>
       <p id="detail" class="detail"></p>
       <ol id="moves" class="moves"></ol>
-      <p class="muted small note">Levels 1 to 4 also play a random move some of the time on purpose. This shows the move they pick when they don't.</p>
     </aside>
   </main>
 

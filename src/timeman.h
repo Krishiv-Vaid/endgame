@@ -26,6 +26,7 @@ struct SearchLimits {
     bool infinite = false;
     bool ponder = false;
     TimePoint start_time = 0;  // when "go" arrived; 0 = when the search starts
+    Move exclude = Move::none();  // root move to leave out (finds the second-best move)
 
     bool use_time() const { return time[WHITE] || time[BLACK] || movetime; }
 };

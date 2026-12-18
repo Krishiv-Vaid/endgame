@@ -118,6 +118,10 @@ SearchResult Worker::run(const Position& root, const SearchLimits& limits, bool 
         return result;
     }
     result.best = root_moves[0];
+    if (limits.exclude) {
+        if (root_moves.size() == 1) return SearchResult{};  // nothing left to search
+        if (result.best == limits.exclude) result.best = root_moves[1];
+    }
 
     const int max_depth = limits.depth ? std::min(limits.depth, MAX_PLY - 1) : MAX_PLY - 1;
     for (int depth = 1; depth <= max_depth; ++depth) {
@@ -187,6 +191,8 @@ int Worker::search(int alpha, int beta, int depth, int ply) {
     int move_count = 0;
 
     while (Move m = picker.pick()) {
+        if (root && m == limits_.exclude) continue;
+
         // SEE pruning at shallow depth: skip moves that lose too much material
         // once we already have a non-losing line.
         if (!root && !in_check && best_score > VALUE_MATED_IN_MAX_PLY && depth <= 6 &&
@@ -229,7 +235,9 @@ int Worker::search(int alpha, int beta, int depth, int ply) {
     const Bound bound = best_score >= beta ? BOUND_LOWER
                         : (pv_node && best_move) ? BOUND_EXACT
                                                  : BOUND_UPPER;
-    engine_.tt().store(key, ply, best_score, static_eval, best_move, depth, bound, pv_node);
+    // A root search with a move left out has the wrong score for this position.
+    if (!(root && limits_.exclude))
+        engine_.tt().store(key, ply, best_score, static_eval, best_move, depth, bound, pv_node);
     return best_score;
 }
 
