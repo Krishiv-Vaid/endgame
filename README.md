@@ -24,7 +24,21 @@ The page itself only checks the rules (`gui/static/chess.js`, tested against the
 
 ## Review your games (browser extension)
 
-A Chrome / Edge / Firefox extension that reviews your **finished** Lichess and Chess.com games with Endgame. Pick a side and one of the eight levels, and for each of your moves it shows the move that level would have played instead, as an arrow on the board and next to your move in the move list. It also counts how often your move matched.
+A Chrome / Edge / Firefox extension that reviews your **finished** Lichess and Chess.com games with Endgame at full strength (level 8, Maximum: 3 seconds per position). It labels every move for both players the way Chess.com's Game Review does, gives each player an accuracy score, shows an evaluation bar, and draws the best move wherever you went wrong.
+
+| Label | Meaning |
+|---|---|
+| Brilliant `!!` | A good sacrifice: the engine's line gives up at least a minor piece or the exchange, you weren't already completely winning, and you aren't worse afterwards |
+| Great `!` | The engine's move, and every other move would have lost at least 20% of your winning chance (plain recaptures don't count) |
+| Best `★` | The move level 8 would have played |
+| Excellent `✓` / Good `○` | A different move that loses less than 2% / 5% of your winning chance |
+| Inaccuracy `?!` / Mistake `?` / Blunder `??` | Loses 5–10% / 10–20% / 20% or more |
+| Miss `✕` | Your opponent's last move gave you a chance worth 10% or more, and your move gave it back |
+| Forced `□` | The only legal move |
+
+Winning chance uses the same win-probability curve as Lichess, and accuracy uses Lichess's accuracy formula. To find "Great" moves, the engine also searches each position once more with its best move left out (`SearchLimits::exclude`), for a second. A 40-move game takes about four to five minutes to analyse. The result is saved, so opening the game again is instant.
+
+**How strong is level 8?** It hasn't been measured. An earlier build measured 2045 ± 26 on the CCRL Blitz scale at 10 seconds + 0.1 seconds per game. Since then, 1.0 has gained about 225 Elo in self-play tests, which usually overstates the gain against other engines. Level 8 also thinks for much longer, 3 seconds per position, but runs as WebAssembly, which is slower than the native build. A rough estimate is **about 2350 on the CCRL scale (likely 2200–2500)**. CCRL is a scale for engines and doesn't convert directly to Chess.com or Lichess ratings.
 
 **Install.** Download [endgame-extension.zip](https://krishiv-vaid.github.io/endgame/endgame-extension.zip) and unzip it.
 - Chrome / Edge: open `chrome://extensions`, turn on Developer mode, click *Load unpacked* and pick the unzipped folder.
@@ -34,7 +48,7 @@ A Chrome / Edge / Firefox extension that reviews your **finished** Lichess and C
 
 **Finished games only.** The extension doesn't run on the game page. It reads the tab's address only when you click its icon. Lichess games must report a finished status. Chess.com games are looked up in your public archive, which only lists games that have ended. A pasted PGN must have a result. Games in progress are refused. The engine runs inside the extension as WebAssembly, so nothing is sent anywhere except the request that loads the game.
 
-**Building it.** `extension/build.sh` builds the WebAssembly engine if needed (Emscripten) and assembles `extension/dist/endgame-extension/` (load this unpacked) plus the zip. The Pages workflow publishes the zip. Tests: `node extension/tests/games.mjs`.
+**Building it.** `extension/build.sh` builds the WebAssembly engine if needed (Emscripten) and assembles `extension/dist/endgame-extension/` (load this unpacked) plus the zip. The Pages workflow publishes the zip. Tests: `node extension/tests/games.mjs` and `node extension/tests/classify.mjs`.
 
 ## Strength
 

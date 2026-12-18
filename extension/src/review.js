@@ -1,22 +1,27 @@
-// Review page: replays a finished game and, for every move of the chosen side,
-// shows the move the chosen Endgame level would have played instead.
+// Review page: replays a finished game, searches every position at level 8
+// and labels each move (Brilliant, Great, Best, ... Blunder).
 
-import { fileOf, rankOf, sqName, sqFromName } from './chess.js';
+import { fileOf, rankOf, sqFromName } from './chess.js';
 import { pieceSvg } from './pieces.js';
 import { LEVELS } from './levels.js';
 import * as engine from './engine.js';
 import { fromLichess, fromChessCom, fromPgn } from './games.js';
+import { CLASSES, classify, toCp, winChance } from './classify.js';
 
 const $ = (id) => document.getElementById(id);
 const api = globalThis.browser ?? globalThis.chrome;
 
+const LEVEL = LEVELS[LEVELS.length - 1]; // Maximum
+const PROBE_MS = 1000; // search for the second-best move, to spot "only moves"
+const MATE_CP = 100000;
+
 const state = {
   info: null, // { white, black, result, startFen, game, url, site }
-  side: 'w',
-  level: 4,
-  view: 0, // shows positions[view]; the move under review is moves[view]
+  key: '', // storage key for this game's analysis
+  view: 0, // number of moves played on the board
   flipped: false,
-  results: {}, // results[level][ply] = { uci, san, score }
+  evals: [], // evals[i] = { cp, best, pv } for positions[i], side to move's view
+  probes: [], // probes[i] = centipawns of the second-best move in positions[i]
   running: false,
   token: 0,
   engineReady: null,
@@ -31,11 +36,16 @@ function showMessage(text) {
   $('message').hidden = !text;
 }
 
+function hash(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
 async function load() {
   const params = new URLSearchParams(location.search);
   const src = params.get('src');
-  const saved = await api.storage.local.get(['chesscomUser', 'lichessUser', 'level']);
-  if (saved.level >= 1 && saved.level <= LEVELS.length) state.level = saved.level;
+  const saved = await api.storage.local.get(['chesscomUser', 'lichessUser']);
 
   if (src === 'lichess' || src === 'chesscom') {
     showMessage('Loading the game…');
@@ -62,18 +72,34 @@ async function load() {
   });
 }
 
-function start(info, username) {
+async function start(info, username) {
   state.info = info;
+  state.key = `review:${hash(info.startFen + ' ' + info.game.moves.map((m) => m.uci).join(' '))}`;
   const me = (username || '').toLowerCase();
-  state.side = me && info.black.toLowerCase() === me ? 'b' : 'w';
-  state.flipped = state.side === 'b';
-  state.view = firstPly();
+  state.flipped = !!me && info.black.toLowerCase() === me;
+  state.view = 0;
   showMessage('');
   $('gameTitle').textContent = `${info.white} vs ${info.black} · ${info.result}`;
   $('main').hidden = false;
+
+  const cached = (await api.storage.local.get(state.key))[state.key];
+  if (cached) { state.evals = cached.evals || []; state.probes = cached.probes || []; }
+  fillGameOver();
+
   state.engineReady = engine.init();
   state.engineReady.catch((e) => showMessage(`The engine failed to load: ${e.message}`));
   render();
+  if (remaining().length) analyze();
+}
+
+// The last position needs no search when the game ended on the board.
+function fillGameOver() {
+  const g = state.info.game;
+  const n = g.moves.length;
+  const st = g.status();
+  if (st.over && !state.evals[n]) {
+    state.evals[n] = { cp: st.reason === 'checkmate' ? -MATE_CP : 0, best: '', pv: [] };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -81,35 +107,39 @@ function start(info, username) {
 // ---------------------------------------------------------------------------
 
 const game = () => state.info.game;
-const moverAt = (ply) => game().positions[ply].turn;
-const pliesOfSide = () => game().moves.map((_, i) => i).filter((i) => moverAt(i) === state.side);
-const firstPly = () => pliesOfSide()[0] ?? 0;
-const levelResults = () => (state.results[state.level] ||= {});
+const remaining = () => game().positions.map((_, i) => i).filter((i) => !state.evals[i]);
+
+function needsProbe(i) {
+  const m = game().moves[i];
+  return m && state.evals[i] && m.uci === state.evals[i].best && state.probes[i] === undefined
+    && game().positions[i].legalMoves().length > 1;
+}
 
 async function analyze() {
   if (state.running) { stopAnalysis(); return; }
   const token = ++state.token;
-  const level = state.level;
-  const lvl = LEVELS[level - 1];
-  const results = levelResults();
-  const todo = pliesOfSide().filter((p) => !results[p]);
   state.running = true;
   render();
+  const uci = game().moves.map((m) => m.uci);
+  const total = game().positions.length;
   try {
     await state.engineReady;
     engine.newGame();
-    const uci = game().moves.map((m) => m.uci);
-    for (let i = 0; i < todo.length; i++) {
-      const ply = todo[i];
-      setProgress(i / todo.length);
-      const res = await engine.search({
-        fen: game().startFen, moves: uci.slice(0, ply), depth: lvl.depth || 0, movetime: lvl.movetime || 0,
-      });
-      if (token !== state.token) return;
-      const pos = game().positions[ply];
-      const legal = pos.legalMoves();
-      const m = legal.find((x) => sqName(x.from) + sqName(x.to) + (x.promo || '') === res.bestmove);
-      results[ply] = { uci: res.bestmove, san: m ? pos.san(m, legal) : res.bestmove, score: res.score };
+    for (let i = 0; i < total; i++) {
+      if (!state.evals[i]) {
+        setProgress();
+        const res = await engine.search({ fen: game().startFen, moves: uci.slice(0, i), movetime: LEVEL.movetime });
+        if (token !== state.token) return;
+        state.evals[i] = { cp: toCp(res.score), best: res.bestmove || '', pv: res.pv || [] };
+      }
+      if (needsProbe(i)) {
+        const res = await engine.search({
+          fen: game().startFen, moves: uci.slice(0, i), movetime: PROBE_MS, exclude: state.evals[i].best,
+        });
+        if (token !== state.token) return;
+        state.probes[i] = res.bestmove ? toCp(res.score) : -MATE_CP;
+      }
+      api.storage.local.set({ [state.key]: { evals: state.evals, probes: state.probes } });
       render();
     }
   } catch (e) {
@@ -126,53 +156,75 @@ function stopAnalysis() {
   render();
 }
 
-function setProgress(f) {
-  $('progress').firstElementChild.style.width = `${Math.round(f * 100)}%`;
+function setProgress() {
+  const total = game().positions.length;
+  const left = remaining().length;
+  $('progress').firstElementChild.style.width = `${Math.round(((total - left) / total) * 100)}%`;
+  const secs = Math.round(left * (LEVEL.movetime / 1000 + 0.4));
+  const eta = secs >= 90 ? `about ${Math.round(secs / 60)} min left` : `about ${secs} s left`;
+  $('status').textContent = `Position ${total - left + 1} of ${total} · ${eta}`;
 }
 
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
 
-function formatScore(score) {
-  if (!score) return '';
-  if (score.type === 'mate') return score.value > 0 ? `mate in ${score.value}` : `mated in ${-score.value}`;
-  const v = score.value / 100;
-  return `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
+const results = () => game().moves.map((_, i) => classify(game(), state.evals, state.probes, i));
+
+function formatCp(cp) {
+  if (cp >= MATE_CP - 1000) return `M${MATE_CP - cp}`;
+  if (cp <= -MATE_CP + 1000) return `-M${MATE_CP + cp}`;
+  return `${cp > 0 ? '+' : ''}${(cp / 100).toFixed(1)}`;
 }
 
-function renderBoard() {
+// White's view of the evaluation of positions[i].
+function whiteCp(i) {
+  const e = state.evals[i];
+  if (!e) return null;
+  return game().positions[i].turn === 'w' ? e.cp : -e.cp;
+}
+
+function badge(cls) {
+  return `<span class="badge c-${cls}" title="${CLASSES[cls].label}">${CLASSES[cls].symbol}</span>`;
+}
+
+function renderBoard(res) {
   const pos = game().positions[state.view];
-  const board = $('board');
+  const last = state.view > 0 ? game().moves[state.view - 1] : null;
+  const lastRes = state.view > 0 ? res[state.view - 1] : null;
   let html = '';
   for (let i = 0; i < 64; i++) {
     const r = state.flipped ? Math.floor(i / 8) : 7 - Math.floor(i / 8);
     const f = state.flipped ? 7 - (i % 8) : i % 8;
     const sq = r * 8 + f;
-    const dark = (r + f) % 2 === 0;
     let inner = '';
     if (i % 8 === 0) inner += `<span class="coord rank">${r + 1}</span>`;
     if (i >= 56) inner += `<span class="coord file">${'abcdefgh'[f]}</span>`;
     const p = pos.board[sq];
     if (p) inner += `<div class="piece">${pieceSvg(p)}</div>`;
-    const prev = state.view > 0 ? game().moves[state.view - 1] : null;
-    const last = prev && (prev.from === sq || prev.to === sq);
-    html += `<div class="sq${dark ? ' dark' : ''}${last ? ' last' : ''}">${inner}</div>`;
+    let cls = (r + f) % 2 === 0 ? 'sq dark' : 'sq';
+    if (last && (last.from === sq || last.to === sq)) cls += lastRes ? ` last c-${lastRes.cls}` : ' last';
+    if (last && lastRes && last.to === sq) inner += badge(lastRes.cls);
+    html += `<div class="${cls}">${inner}</div>`;
   }
-  board.innerHTML = html;
+  $('board').innerHTML = html;
 
-  const arrows = [];
-  const move = game().moves[state.view];
-  if (move && moverAt(state.view) === state.side) {
-    const best = levelResults()[state.view];
-    if (best && best.uci !== move.uci) arrows.push(arrow(best.uci, 'level'));
-    arrows.push(arrow(move.uci, best && best.uci === move.uci ? 'match' : 'yours'));
-  }
-  $('arrows').innerHTML = `<defs>${['yours', 'level', 'match'].map((c) =>
-    `<marker id="head-${c}" class="${c}" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="2.4" markerHeight="2.4" orient="auto"><path d="M0,0 L4,2 L0,4z"/></marker>`).join('')}</defs>${arrows.join('')}`;
+  // Arrow: the best move, where the move played was not it.
+  let arrows = '';
+  if (lastRes && lastRes.best && lastRes.best !== last.uci && !CLASSES[lastRes.cls].good) arrows = arrow(lastRes.best);
+  $('arrows').innerHTML = `<defs><marker id="head" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="2.4" markerHeight="2.4" orient="auto"><path d="M0,0 L4,2 L0,4z"/></marker></defs>${arrows}`;
+
+  // Evaluation bar.
+  const cp = whiteCp(state.view);
+  const white = cp === null ? 0.5 : winChance(cp);
+  const fill = $('evalBar').firstElementChild;
+  fill.style.height = `${white * 100}%`;
+  $('evalBar').classList.toggle('flipped', state.flipped);
+  $('evalBar').lastElementChild.textContent = cp === null ? '' : formatCp(Math.abs(cp)).replace('+', '');
+  $('evalBar').lastElementChild.classList.toggle('top', (cp ?? 0) < 0 !== state.flipped);
 }
 
-function arrow(uci, cls) {
+function arrow(uci) {
   const xy = (sq) => {
     const f = fileOf(sq), r = rankOf(sq);
     return state.flipped ? [7 - f + 0.5, r + 0.5] : [f + 0.5, 7 - r + 0.5];
@@ -180,56 +232,56 @@ function arrow(uci, cls) {
   const [x1, y1] = xy(sqFromName(uci.slice(0, 2)));
   const [x2, y2] = xy(sqFromName(uci.slice(2, 4)));
   const len = Math.hypot(x2 - x1, y2 - y1);
-  const k = (len - 0.32) / len; // stop short so the head sits on the square
-  return `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x1 + (x2 - x1) * k}" y2="${y1 + (y2 - y1) * k}" marker-end="url(#head-${cls})"/>`;
+  const k = (len - 0.32) / len;
+  return `<line x1="${x1}" y1="${y1}" x2="${x1 + (x2 - x1) * k}" y2="${y1 + (y2 - y1) * k}" marker-end="url(#head)"/>`;
 }
 
-function renderPanel() {
-  const lvl = LEVELS[state.level - 1];
-  for (const b of $('side').children) b.setAttribute('aria-pressed', b.dataset.side === state.side);
-  $('levels').innerHTML = LEVELS.map((l, i) =>
-    `<button data-level="${i + 1}" aria-pressed="${i + 1 === state.level}" title="${l.name}">${i + 1}</button>`).join('');
-  $('levelDesc').textContent = `${lvl.name}: ${lvl.desc}`;
-  $('legendLevel').textContent = `Level ${state.level} move`;
+function renderSummary(res) {
+  const order = ['brilliant', 'great', 'best', 'excellent', 'good', 'forced', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+  const count = { w: {}, b: {} };
+  const acc = { w: [], b: [] };
+  res.forEach((r, i) => {
+    if (!r) return;
+    const side = game().positions[i].turn;
+    count[side][r.cls] = (count[side][r.cls] || 0) + 1;
+    acc[side].push(r.accuracy);
+  });
+  const avg = (a) => (a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '–');
+  let html = `<tr><th></th><th>${state.info.white}</th><th>${state.info.black}</th></tr>`;
+  html += `<tr class="acc"><td>Accuracy</td><td>${avg(acc.w)}</td><td>${avg(acc.b)}</td></tr>`;
+  for (const c of order) {
+    html += `<tr><td>${badge(c)} ${CLASSES[c].label}</td><td>${count.w[c] || 0}</td><td>${count.b[c] || 0}</td></tr>`;
+  }
+  $('summary').innerHTML = html;
+}
 
-  const plies = pliesOfSide();
-  const results = levelResults();
-  const done = plies.filter((p) => results[p]);
-  const matched = done.filter((p) => results[p].uci === game().moves[p].uci);
-  $('analyze').textContent = state.running ? 'Stop'
-    : done.length === plies.length ? 'Analyzed' : done.length ? 'Continue analysis' : 'Analyze';
-  $('analyze').disabled = !state.running && done.length === plies.length;
-  $('progress').hidden = !state.running;
-  $('summary').textContent = done.length
-    ? `You played level ${state.level}'s move ${matched.length} of ${done.length} times`
-      + (done.length < plies.length ? ` (${done.length} of ${plies.length} moves analyzed).` : '.')
-    : `Press Analyze to see what level ${state.level} would have played on each of your ${plies.length} moves.`;
+function renderDetail(res) {
+  if (state.view === 0) { $('detail').textContent = 'Start position. Use → or click a move.'; return; }
+  const m = game().moves[state.view - 1];
+  const r = res[state.view - 1];
+  if (!r) { $('detail').textContent = `${m.san}: not analyzed yet.`; return; }
+  const label = CLASSES[r.cls].label;
+  const cp = whiteCp(state.view);
+  const evalText = cp === null ? '' : ` Evaluation ${formatCp(cp)}.`;
+  let text;
+  if (r.cls === 'forced') text = `${m.san} was the only legal move.`;
+  else if (CLASSES[r.cls].good) text = `${m.san} is ${label.toLowerCase() === 'excellent' ? 'an excellent' : `a ${label.toLowerCase()}`} move.`
+    + (r.cls === 'brilliant' ? ' A strong sacrifice.' : r.cls === 'great' ? ' The only move that keeps the position.' : '')
+    + (r.best !== m.uci && r.bestSan ? ` Best was ${r.bestSan}.` : '');
+  else text = `${m.san} is ${/^[AEIOU]/.test(label) ? 'an' : 'a'} ${label.toLowerCase()}. Best was ${r.bestSan}.`;
+  $('detail').innerHTML = `${badge(r.cls)} <span>${text}${evalText}</span>`;
+}
 
-  const move = game().moves[state.view];
-  const best = results[state.view];
-  let detail = '';
-  if (!move) detail = `Final position · ${state.info.result}`;
-  else if (moverAt(state.view) !== state.side) detail = `Opponent played ${move.san}.`;
-  else if (!best) detail = `You played ${move.san}.`;
-  else if (best.uci === move.uci) detail = `You played ${move.san}, the same as level ${state.level}. ${formatScore(best.score)}`;
-  else detail = `You played ${move.san}. Level ${state.level} would play ${best.san} (${formatScore(best.score)}).`;
-  $('detail').textContent = detail;
-
+function renderMoves(res) {
   const first = game().positions[0];
   let html = '';
   game().moves.forEach((m, i) => {
-    const white = moverAt(i) === 'w';
+    const white = game().positions[i].turn === 'w';
     const num = first.fullmove + Math.floor((i + (first.turn === 'b' ? 1 : 0)) / 2);
     if (white || i === 0) html += `<li class="num">${num}.${white ? '' : '..'}</li>`;
-    let cls = 'mv';
-    let extra = '';
-    const r = results[i];
-    if (moverAt(i) === state.side && r) {
-      if (r.uci === m.uci) cls += ' match';
-      else { cls += ' diff'; extra = `<span class="alt">${r.san}</span>`; }
-    }
-    if (i === state.view) cls += ' current';
-    html += `<li class="${cls}" data-ply="${i}">${m.san}${extra}</li>`;
+    if (i === 0 && !white) html += '<li></li>';
+    const r = res[i];
+    html += `<li class="mv${i === state.view - 1 ? ' current' : ''}${r ? ` c-${r.cls}` : ''}" data-ply="${i + 1}">${r ? badge(r.cls) : ''}${m.san}</li>`;
   });
   $('moves').innerHTML = html;
   $('moves').querySelector('.current')?.scrollIntoView({ block: 'nearest' });
@@ -237,8 +289,16 @@ function renderPanel() {
 
 function render() {
   if (!state.info) return;
-  renderBoard();
-  renderPanel();
+  const res = results();
+  renderBoard(res);
+  renderSummary(res);
+  renderDetail(res);
+  renderMoves(res);
+  const left = remaining().length;
+  $('analyze').textContent = state.running ? 'Stop' : left ? (left < game().positions.length ? 'Resume analysis' : 'Analyze') : 'Analyzed';
+  $('analyze').disabled = !state.running && !left;
+  $('progress').hidden = !state.running;
+  if (!state.running) $('status').textContent = left ? '' : 'Every move analyzed at level 8.';
 }
 
 // ---------------------------------------------------------------------------
@@ -259,23 +319,6 @@ $('analyze').onclick = analyze;
 $('moves').onclick = (e) => {
   const li = e.target.closest('[data-ply]');
   if (li) go(+li.dataset.ply);
-};
-$('side').onclick = (e) => {
-  const b = e.target.closest('[data-side]');
-  if (!b || b.dataset.side === state.side) return;
-  if (state.running) stopAnalysis();
-  state.side = b.dataset.side;
-  state.flipped = state.side === 'b';
-  state.view = firstPly();
-  render();
-};
-$('levels').onclick = (e) => {
-  const b = e.target.closest('[data-level]');
-  if (!b || +b.dataset.level === state.level) return;
-  if (state.running) stopAnalysis();
-  state.level = +b.dataset.level;
-  api.storage.local.set({ level: state.level });
-  render();
 };
 document.addEventListener('keydown', (e) => {
   if (!state.info || e.target.matches('textarea, input')) return;
