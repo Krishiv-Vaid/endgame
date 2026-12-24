@@ -43,6 +43,11 @@ jobs:
             cxx: clang++
             arch: x86-64-v2
             debug: true
+          - name: Linux x86-64 (GCC, Debug + ASan/UBSan)
+            os: ubuntu-24.04
+            cxx: g++
+            arch: x86-64-v2
+            debug: true
           - name: Windows x86-64 (Clang, avx2)
             os: windows-2022
             cxx: clang++
@@ -52,7 +57,16 @@ jobs:
 
       - name: Install Ninja (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ninja-build
+        # Third-party apt sources on the runner image (e.g. packages.microsoft.com)
+        # sometimes answer 403, which makes `apt-get update` exit 100 even though
+        # the Ubuntu indices refreshed fine. Skip apt if Ninja is already there,
+        # and don't let a broken third-party source fail the job.
+        run: |
+          if ! command -v ninja >/dev/null; then
+            sudo apt-get update || echo "::warning::apt-get update reported errors; continuing"
+            sudo apt-get install -y ninja-build
+          fi
+          ninja --version
 
       - name: Install Ninja (macOS)
         if: runner.os == 'macOS'
