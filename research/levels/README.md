@@ -11,7 +11,11 @@ of them, so they are linked through matches against the next levels. All ratings
 they sometimes stop answering: all 23 wins of level 3 in 100 games against Stash 9 were such forfeits. In a check with
 up to 480 positions each, Stash 11, 12, 13 and 14 failed to answer 21, 18, 13 and 9 times, and Stash 17, 21, 25 and 28
 never did. No game against a version before 17 is used. Levels 4 and 5 are linked through matches between levels and
-against Stash 17 instead. `run.py` refuses to rate a match in which games ended abnormally.
+against Stash 17 instead. 
+**Change to the scoring.** One game of level 6 against Stash 17 reached bare kings, a draw, but Stash then overran its
+clock and the match runner scored a win for level 6. The script first refused any such match. It now leaves such games
+out, and refuses a match in which more than 2% of them ended that way. Counting that game as the win it was scored as
+would move no rating by more than one point.
 
 **Limits.**
 - Random moves and a fixed depth are unlike anything on the CCRL list, so levels 1 to 3 are the least certain. They have no

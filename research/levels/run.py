@@ -45,17 +45,23 @@ def play(level, opp, games):
         cmd += ["-resign", "movecount=3", "score=600", "twosided=true", "-draw", "movenumber=40", "movecount=8", "score=10"]
     out = subprocess.run([str(c) for c in cmd], cwd=OUT, capture_output=True, text=True).stdout
     (OUT / f"{name}.log").write_text(out)
+    m = score(level, opp)
+    assert m["wins"] + m["draws"] + m["losses"] + m["bad"] == games, m
+    log.write_text(json.dumps(m))
+    print(f"level {level} - {opp}: +{m['wins']} ={m['draws']} -{m['losses']}, {m['bad']} left out", flush=True)
+
+
+def score(level, opp):
+    """Counts a match. A game lost by a hang or a slow machine says nothing about strength: left out."""
     w = d = l = bad = 0
-    for g in pgn.read_text().split("[Event ")[1:]:
+    for g in (OUT / f"level-{level}-{opp}.pgn").read_text().split("[Event ")[1:]:
         t = dict(re.findall(r'\[(\w+) "([^"]*)"\]', g))
         first = t["White"] == f"level-{level}"
-        if t["Result"] == "1/2-1/2": d += 1
+        if t.get("Termination") not in ("normal", "adjudication"): bad += 1
+        elif t["Result"] == "1/2-1/2": d += 1
         elif (t["Result"] == "1-0") == first: w += 1
         else: l += 1
-        bad += t.get("Termination") not in ("normal", "adjudication")
-    assert w + d + l == games, (name, w, d, l)
-    log.write_text(json.dumps({"level": level, "opponent": opp, "wins": w, "draws": d, "losses": l, "bad": bad}))
-    print(f"level {level} - {opp}: +{w} ={d} -{l}, {bad} not finished normally", flush=True)
+    return {"level": level, "opponent": opp, "wins": w, "draws": d, "losses": l, "bad": bad}
 
 
 def rate():
@@ -64,9 +70,11 @@ def rate():
         if line and line[0] != "#":
             n, v, _, r, *_ = line.split(",")
             anchors[f"{n}-{v}"] = float(r)
-    res = [json.loads((OUT / f"level-{a}-{b}.json").read_text()) for a, b, _ in PLAN]
-    for m in res:  # a game lost by a hang or a slow machine says nothing about strength
-        if m["bad"] > 0.005 * (m["wins"] + m["draws"] + m["losses"]):
+    if missing := [f"level-{a}-{b}" for a, b, _ in PLAN if not (OUT / f"level-{a}-{b}.json").exists()]:
+        sys.exit(f"not played yet: {', '.join(missing)}")
+    res = [score(a, b) for a, b, _ in PLAN]
+    for m in res:  # more than a stray one means the opponent or the machine is unreliable
+        if m["bad"] > 0.02 * (m["wins"] + m["draws"] + m["losses"] + m["bad"]):
             sys.exit(f"level {m['level']} - {m['opponent']}: {m['bad']} games did not finish normally; not rated")
     r = {k: 1000.0 for k in range(1, 9)}
     get = lambda who: r[who] if isinstance(who, int) else anchors[who]
