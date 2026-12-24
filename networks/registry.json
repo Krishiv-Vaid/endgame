@@ -1,0 +1,70 @@
+{
+ "best": "gen000",
+ "networks": {
+  "gen000": {
+   "kind": "hand-written evaluation",
+   "sha256": null,
+   "status": "best"
+  },
+  "gen001": {
+   "kind": "nnue",
+   "architecture": "(1x768 -> 256)x2 -> 1, SCReLU",
+   "sha256": "2ad0d26c0c13c3700c96e78fac46d4f180db48e0544080c509504c777fc9f338",
+   "status": "candidate",
+   "registered": "2026-12-24T13:59:18Z",
+   "train_run": "gen001-net",
+   "data": {
+    "positions": 9015548,
+    "validation_positions": 171477,
+    "validation_leaks_removed": 3614,
+    "shards": 100,
+    "games": 100000,
+    "seeds": [
+     20261224
+    ],
+    "engines": [
+     "ed10f3f4a4b1"
+    ],
+    "teacher_nets": [
+     "0000000000000000"
+    ],
+    "soft_nodes": [
+     2500
+    ]
+   },
+   "validation": {
+    "epoch": 17,
+    "train_loss": 0.005904931611400064,
+    "val_loss": 0.008294163252895136,
+    "val_loss_quantised": 0.00830203564808237,
+    "quantisation_mean_cp": 6.7687540976643525,
+    "quantisation_max_cp": 41.99560356140137,
+    "lr": 6.395177052675794e-05,
+    "positions_per_s": 82322
+   },
+   "training": {
+    "hidden": 256,
+    "mirror": false,
+    "king_buckets": 1,
+    "output_buckets": 1,
+    "epochs": 20,
+    "epoch_positions": 0,
+    "batch": 16384,
+    "lr": 0.001,
+    "final_lr": 0.01,
+    "wd": 0.01,
+    "grad_clip": 1.0,
+    "wdl": 0.25,
+    "val_permille": 20,
+    "val_max": 200000,
+    "seed": 1,
+    "device": "auto",
+    "shards": "98ae3dfe08e0bbc9219e641b4de8cea84726f67e0c449a4928181ae8b04a221c"
+   },
+   "source": {
+    "commit": "d17402a140ca91e748bd410d3d94b8d35dfa1448",
+    "dirty": false
+   }
+  }
+ }
+}
