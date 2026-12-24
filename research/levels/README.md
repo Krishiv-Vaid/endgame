@@ -7,12 +7,15 @@ rules, and adds the random moves as the page does. `run.py` lists the matches an
 were played. Opponents are Stash versions with published CCRL ratings, at 10+0.1. The lowest levels are too weak for any
 of them, so they are linked through matches against the next levels. All ratings are fitted together.
 
-**Change to the plan.** Stash 9 (1269) was meant to be the lowest opponent. It stops answering in some positions, however
-it is compiled: all 23 wins of level 3 against it in 100 games came from that. Those games are not used. Two
-matches replaced them, level 3 against Stash 11 and level 4 against Stash 13, chosen before those were played.
+**Change to the plan.** Stash 9, 11 and 13 were meant to be the lowest opponents. Their games against level 3 showed that
+they sometimes stop answering: all 23 wins of level 3 in 100 games against Stash 9 were such forfeits. In a check with
+up to 480 positions each, Stash 11, 12, 13 and 14 failed to answer 21, 18, 13 and 9 times, and Stash 17, 21, 25 and 28
+never did. No game against a version before 17 is used. Levels 4 and 5 are linked through matches between levels and
+against Stash 17 instead. `run.py` refuses to rate a match in which games ended abnormally.
 
 **Limits.**
-- Random moves and a fixed depth are unlike anything on the CCRL list, so levels 1 to 3 are the least certain.
+- Random moves and a fixed depth are unlike anything on the CCRL list, so levels 1 to 3 are the least certain. They have no
+  rated opponent of their own, and matches between versions of one engine tend to exaggerate differences.
 - These are ratings among engines. They are not Chess.com, Lichess or FIDE ratings.
 - Levels 7 and 8 think for a fixed time, so they are weaker on a slower device and stronger on a faster one.
 - Games start from an 8-move opening book, which spares the levels their own openings.
