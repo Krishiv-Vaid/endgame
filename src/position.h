@@ -117,7 +117,13 @@ public:
     // Key after m, cheap approximation used only for TT prefetching.
     Key key_after(Move m) const;
 
-    bool is_pseudo_legal(Move m) const;  // full check against the legal move list
+    // Is m legal here? Accepts any 16-bit value (hash-table moves can come from
+    // another position) and agrees exactly with the move generator.
+    bool is_legal(Move m) const;
+    // Does c have anything besides pawns and the king? (zugzwang guard)
+    bool has_non_pawn_material(Color c) const {
+        return pieces(c) & ~(pieces(c, PAWN) | pieces(c, KING));
+    }
     bool gives_check(Move m) const;
     // Static exchange evaluation: does m win at least `threshold` centipawns
     // once all captures on its target square are played out?

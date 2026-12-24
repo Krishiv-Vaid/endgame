@@ -55,10 +55,20 @@ TEST_CASE("malformed FEN is rejected and leaves the position unchanged") {
                             "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR x KQkq - 0 1",
                             "rnbqkbnr/pppppppp/9/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
                             "4k3/8/8/8/8/8/8/r3K3 b - - 0 1" /* side not to move in check */,
-                            "P3k3/8/8/8/8/8/8/4K3 w - - 0 1"}) {
+                            "P3k3/8/8/8/8/8/8/4K3 w - - 0 1",
+                            "QQQQQQQQ/QQQQQQQ1/8/8/8/k7/8/7K w - - 0 1" /* impossible army */}) {
         CHECK_FALSE(pos.set(bad));
         CHECK(pos.fen() == before);
     }
+}
+
+TEST_CASE("absurd FEN counters are clamped") {
+    Position pos;
+    REQUIRE(pos.set("4k3/8/8/8/8/8/4P3/4K3 w - - 2147483647 2147483647"));
+    CHECK(pos.rule50() <= 1000);
+    CHECK(pos.fullmove_number() <= 100000);
+    REQUIRE(pos.set("4k3/8/8/8/8/8/4P3/4K3 w - - -5 -5"));
+    CHECK(pos.rule50() == 0);
 }
 
 TEST_CASE("en-passant square is kept only when a capture is possible") {
@@ -139,6 +149,32 @@ TEST_CASE("fuzz: make/unmake round-trips, keys and gives_check") {
         CHECK(pos.fen() == Position(start, pos.chess960()).fen());
     }
     MESSAGE("fuzz: " << made << " make/unmake pairs");
+}
+
+TEST_CASE("is_legal agrees with the generator for every 16-bit move") {
+    std::vector<std::string> fens = suite_fens("standard.epd");
+    const std::size_t n960 = fens.size();
+    const auto frc = suite_fens("chess960.epd");
+    for (std::size_t i = 0; i < frc.size(); i += 12) fens.push_back(frc[i]);
+    Rng rng{77};
+    int positions = 0;
+    for (std::size_t f = 0; f < fens.size(); ++f) {
+        Position pos(fens[f], f >= n960);
+        for (int ply = 0; ply < 6; ++ply) {
+            MoveList list;
+            generate<GEN_ALL>(pos, list);
+            std::vector<bool> legal(65536, false);
+            for (Move m : list) legal[m.raw()] = true;
+            int wrong = 0;
+            for (int raw = 0; raw < 65536; ++raw)
+                wrong += pos.is_legal(Move(std::uint16_t(raw))) != legal[std::size_t(raw)];
+            CHECK_MESSAGE(wrong == 0, pos.fen());
+            ++positions;
+            if (!list.size()) break;
+            pos.make_move(list[int(rng.next() % std::uint64_t(list.size()))]);
+        }
+    }
+    MESSAGE(positions << " positions x 65536 encodings");
 }
 
 TEST_CASE("null move round-trips") {

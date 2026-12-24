@@ -1,5 +1,6 @@
 #include "position.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstring>
 #include <sstream>
@@ -135,6 +136,8 @@ bool Position::parse(const std::string& fen, bool chess960) {
     if (!(is >> ep)) ep = "-";
     if (!(is >> rule50)) rule50 = 0;
     if (!(is >> fullmove)) fullmove = 1;
+    rule50 = std::clamp(rule50, 0, 1000);
+    fullmove = std::clamp(fullmove, 1, 100000);
 
     int rank = 7, file = 0;
     for (char c : board) {
@@ -156,6 +159,13 @@ bool Position::parse(const std::string& fen, bool chess960) {
     if (rank != 0 || file != 8) return fail();
     if (popcount(pieces(WHITE, KING)) != 1 || popcount(pieces(BLACK, KING)) != 1) return fail();
     if (pieces(PAWN) & (RANK_1_BB | RANK_8_BB)) return fail();
+    // Reject armies no game can produce. More promoted pieces than missing
+    // pawns could also have over 256 moves and overflow a MoveList.
+    for (Color c : {WHITE, BLACK}) {
+        auto extra = [&](PieceType pt, int normal) { return std::max(0, popcount(pieces(c, pt)) - normal); };
+        const int promoted = extra(KNIGHT, 2) + extra(BISHOP, 2) + extra(ROOK, 2) + extra(QUEEN, 1);
+        if (popcount(pieces(c, PAWN)) + promoted > 8) return fail();
+    }
 
     if (side == "w") stm_ = WHITE;
     else if (side == "b") stm_ = BLACK;
@@ -208,9 +218,9 @@ bool Position::parse(const std::string& fen, bool chess960) {
             (pieces(~stm_, PAWN) & square_bb(eps - pawn_push(stm_))))
             s.ep_square = eps;
     }
-    s.rule50 = std::max(0, rule50);
+    s.rule50 = rule50;
     s.plies_from_null = s.rule50;
-    game_ply_ = std::max(0, 2 * (fullmove - 1)) + (stm_ == BLACK);
+    game_ply_ = 2 * (fullmove - 1) + (stm_ == BLACK);
 
     s.key = compute_key();
     s.pawn_key = compute_pawn_key();
@@ -522,11 +532,64 @@ bool Position::gives_check(Move m) const {
     return (rook_attacks(ksq, occ) & rq) || (bishop_attacks(ksq, occ) & bq);
 }
 
-bool Position::is_pseudo_legal(Move m) const {
+bool Position::is_legal(Move m) const {
     if (!m || !m.is_ok()) return false;
-    MoveList list;
-    generate<GEN_ALL>(*this, list);
-    return list.contains(m);
+    const int flag = m.flag();
+    if (flag == 3 || flag == 6 || flag == 7) return false;  // unused encodings
+
+    const Color us = stm_, them = ~us;
+    const Square from = m.from(), to = m.to(), ksq = king_square(us);
+    const Piece pc = board_[from];
+    if (pc == NO_PIECE || color_of(pc) != us) return false;
+    const PieceType pt = type_of(pc);
+    const Bitboard occ = pieces();
+
+    if (m.is_castle()) {
+        if (pt != KING || checkers() || board_[to] != make_piece(us, ROOK)) return false;
+        const bool kingside = to > from;
+        const CastlingRight cr =
+            CastlingRight((us == WHITE ? WHITE_OO : BLACK_OO) << (kingside ? 0 : 1));
+        if (!can_castle(cr) || castling_rook(cr) != to || (castling_path(cr) & occ)) return false;
+        const Bitboard occ2 = occ ^ square_bb(from) ^ square_bb(to);
+        for (Bitboard path = castling_king_path(cr); path;)
+            if (attacked_by(them, pop_lsb(path), occ2)) return false;
+        return true;
+    }
+
+    if (m.is_en_passant()) {
+        if (pt != PAWN || to != ep_square() || !(pawn_attacks(us, from) & square_bb(to))) return false;
+        const Square capsq = to - pawn_push(us);
+        const Bitboard occ2 = (occ ^ square_bb(from) ^ square_bb(capsq)) | square_bb(to);
+        // Any attacker left once the captured pawn is gone makes it illegal.
+        return !(attackers_to(ksq, occ2) & pieces(them) & ~square_bb(capsq));
+    }
+
+    const Piece target = board_[to];
+    if ((target != NO_PIECE) != m.is_capture()) return false;
+    if (target != NO_PIECE && color_of(target) == us) return false;
+
+    if (pt == PAWN) {
+        if (m.is_promotion() != (relative_rank(us, to) == 7)) return false;
+        if (m.is_capture()) {
+            if (!(pawn_attacks(us, from) & square_bb(to))) return false;
+        } else if (m.is_double_push()) {
+            if (relative_rank(us, from) != 1 || to != from + 2 * pawn_push(us) ||
+                board_[from + pawn_push(us)] != NO_PIECE)
+                return false;
+        } else if (to != from + pawn_push(us)) {
+            return false;
+        }
+    } else {
+        if (flag != MF_QUIET && flag != MF_CAPTURE) return false;
+        if (!(attacks_bb(pt, from, occ) & square_bb(to))) return false;
+        if (pt == KING) return !attacked_by(them, to, occ ^ square_bb(from));
+    }
+
+    if (checkers()) {
+        if (more_than_one(checkers())) return false;
+        if (!((between_bb(ksq, lsb(checkers())) | checkers()) & square_bb(to))) return false;
+    }
+    return !(blockers(us) & square_bb(from)) || (line_bb(ksq, from) & square_bb(to));
 }
 
 // ---------------------------------------------------------------------------
