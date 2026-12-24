@@ -188,7 +188,7 @@ def cmd_generate(a) -> int:
     a.threads = a.threads or default_threads()
     engine = resolve(a.engine)
     net = nets.path_of(a.teacher)
-    settings = {"engine_sha256": sha256(engine), "teacher": a.teacher, "teacher_sha256": sha256(net) if net else None,
+    settings = {"engine_sha256": sha256(engine), "teacher": a.teacher, "teacher_sha256": None if net == "hce" else sha256(net),
                 "games": a.games, "per_shard": a.per_shard, "nodes": a.nodes, "seed": a.seed}
     run = Run(a.id, "generate", settings)
     nps = bench(engine, net)["nps"]
@@ -208,7 +208,7 @@ def cmd_generate(a) -> int:
         run.info["argv"] = a.argv
         code = stream([engine, "datagen", "out", rel(run.dir / "data"), "games", a.games, "per-shard", a.per_shard,
                        "threads", a.threads, "nodes", a.nodes, "hardnodes", 4 * a.nodes, "seed", a.seed,
-                       *(["net", rel(net)] if net else []),
+                       *teacher_args(engine, net),
                        *(["seconds", int(max_seconds(a))] if a.max_hours else [])], log=run.dir / "output.log")
         if code not in (0, 130):
             raise LabError(f"self-play failed with exit code {code}")
@@ -220,6 +220,12 @@ def cmd_generate(a) -> int:
         run.finish(info)
         say(f"{info['positions']:,} positions from {info['games']:,} games")
     return 0
+
+
+def teacher_args(engine: Path, net: str) -> list[str]:
+    if net != "hce":
+        return ["net", rel(net)]
+    return ["net", "hce"] if " eval " in output([engine, "version"]) else []  # older engines know nothing else
 
 
 def shard_info(engine: Path, shards: list) -> dict:
@@ -329,8 +335,7 @@ def match_common(a, run_kind: str, players: list[Player], rounds: int, sprt: dic
     run = Run(a.id, run_kind, settings)
     games = 2 * rounds * (len(players) - 1)
     est = match.estimate_seconds(tc, games, a.concurrency) if tc else None
-    vs = " vs ".join(f"{p.name} ({p.commit or 'unknown commit'}{', ' + p.net.name if p.net else ''}"
-                     f"{', ' + ' '.join(f'{k}={v}' for k, v in p.options.items()) if p.options else ''})" for p in players)
+    vs = " vs ".join(p.describe() for p in players)
     go = confirm_plan(a, [
         f"work       {vs}", f"games      {'up to ' if sprt else ''}{games:,} at {tc or str(a.nodes) + ' nodes'}, "
         f"{a.concurrency} at a time, {a.threads} thread(s), {a.hash} MB hash, book {book.name}, seed {a.seed}",

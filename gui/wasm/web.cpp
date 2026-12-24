@@ -11,6 +11,7 @@
 #include <string>
 
 #include "init.h"
+#include "nnue/network.h"
 #include "position.h"
 #include "search.h"
 
@@ -25,6 +26,7 @@ extern "C" {
 
 EMSCRIPTEN_KEEPALIVE void eg_init(int hash_mb) {
     init_all();
+    nnue::load_embedded();
     g_engine = std::make_unique<Engine>();
     g_engine->set_hash(std::size_t(hash_mb));
 }

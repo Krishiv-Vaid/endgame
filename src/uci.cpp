@@ -28,6 +28,27 @@ constexpr int MAX_THREADS = 256;
 // Set by `endgame --tune`: list every search switch and constant as an option.
 bool g_tune = false;
 
+// "" or "<builtin>": the built-in network (or the hand-written evaluation in a
+// build without one); "hce": the hand-written evaluation; otherwise a file.
+bool load_eval(const std::string& value, std::string* error) {
+    if (value == "hce") {
+        nnue::unload();
+        return true;
+    }
+    if (value.empty() || value == "<builtin>" || value == "<empty>") {
+        if (!nnue::load_embedded()) nnue::unload();
+        return true;
+    }
+    return nnue::load_file(value, error);
+}
+
+std::string eval_name() {
+    if (!nnue::active()) return "hce";
+    std::ostringstream s;
+    s << "nnue " << std::hex << nnue::active_hash();
+    return s.str();
+}
+
 struct UciState {
     Engine engine;
     Position pos;
@@ -120,17 +141,9 @@ void cmd_setoption(UciState& u, std::istringstream& is) {
     else if (lower == "move overhead") u.engine.move_overhead = as_int(0, 5000, 10);
     else if (lower == "uci_chess960") u.chess960 = value == "true";
     else if (lower == "evalfile") {
-        if (value.empty() || value == "<empty>" || value == "hce") {
-            nnue::unload();
-            std::cout << "info string using hand-crafted evaluation" << std::endl;
-        } else {
-            std::string err;
-            if (nnue::load_file(value, &err))
-                std::cout << "info string loaded network " << value << " (hash " << std::hex
-                          << nnue::active_hash() << std::dec << ", " << nnue::simd::name() << ")" << std::endl;
-            else
-                std::cout << "info string could not load " << value << ": " << err << std::endl;
-        }
+        std::string err;
+        if (load_eval(value, &err)) std::cout << "info string evaluation: " << eval_name() << std::endl;
+        else std::cout << "info string could not load " << value << ": " << err << std::endl;
         u.engine.new_game();  // TT evals came from the old evaluator
     }
     else if (lower == "threads") u.engine.set_threads(as_int(1, MAX_THREADS, 1));
@@ -158,7 +171,7 @@ bool handle_command(UciState& u, const std::string& line) {
                   << "option name MultiPV type spin default 1 min 1 max " << MAX_MOVES << "\n"
                   << "option name Clear Hash type button\n"
                   << "option name UCI_Chess960 type check default false\n"
-                  << "option name EvalFile type string default <empty>\n";
+                  << "option name EvalFile type string default " << (nnue::has_embedded() ? "<builtin>" : "hce") << "\n";
         if (g_tune)
             for (const ParamInfo& p : param_list()) {
                 std::cout << "option name " << p.name;
@@ -206,7 +219,7 @@ bool handle_command(UciState& u, const std::string& line) {
         divide(copy, depth, std::cout, token == "divide");
     } else if (token == "datagen") {
         // datagen [out PREFIX] [games N] [per-shard N] [threads N] [nodes N] [hardnodes N]
-        //         [seed N] [plies N] [seconds N] [format bin|txt] [net FILE]
+        //         [seed N] [plies N] [seconds N] [format bin|txt] [net FILE|hce]
         DatagenOptions o;
         std::string key;
         while (is >> key) {
@@ -226,7 +239,7 @@ bool handle_command(UciState& u, const std::string& line) {
             } else if (key == "net") {
                 std::string f, err;
                 is >> f;
-                if (!nnue::load_file(f, &err)) {
+                if (!load_eval(f, &err)) {
                     std::cout << "datagen: error: " << f << ": " << err << std::endl;
                     u.failed = true;
                     return true;
@@ -261,7 +274,7 @@ bool handle_command(UciState& u, const std::string& line) {
         std::cout << "total " << total << " positions" << std::endl;
     } else if (token == "version") {
         std::cout << ENGINE_NAME << ' ' << ENGINE_VERSION << " commit " << build_commit() << " simd "
-                  << nnue::simd::name() << std::endl;
+                  << nnue::simd::name() << " eval " << eval_name() << std::endl;
     } else if (token == "bench") {
         int depth = 0;
         is >> depth;
@@ -280,6 +293,7 @@ bool handle_command(UciState& u, const std::string& line) {
 int uci_main(int argc, char** argv) {
     std::ios::sync_with_stdio(false);
     init_all();
+    nnue::load_embedded();
     auto u = std::make_unique<UciState>();
 
     if (argc > 1 && std::string(argv[1]) == "--tune") {

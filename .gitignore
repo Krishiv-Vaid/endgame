@@ -96,4 +96,4 @@ config.json
 
 # tools/endgame.py: run directories; records worth keeping go to experiments/results
 /runs/
-/networks/*.nnue
+!/networks/default.nnue

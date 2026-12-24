@@ -148,6 +148,8 @@ class Runs(TempDirTest):
         with contextlib.redirect_stdout(io.StringIO()):
             nets.promote("gen001", "good")
         self.assertEqual(nets.load()["best"], "gen001")
+        self.assertEqual((self.dir / "networks/default.nnue").read_bytes(), net)
+        (self.dir / "networks/default.nnue").write_bytes(b"tampered")
         (self.dir / "networks/gen001.nnue").write_bytes(b"tampered")
         with self.assertRaisesRegex(LabError, "checksum"):
             nets.path_of("best")

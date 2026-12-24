@@ -93,13 +93,10 @@ class Player:
     would silently measure the wrong thing. Both are errors here."""
 
     def __init__(self, name: str, spec: str, net: str | None = None, options: dict | None = None):
+        """net: a file, "hce" for the hand-written evaluation, or None for the engine's default."""
         self.name, self.binary, self.options, self.args = name, resolve(spec), dict(options or {}), ()
-        self.net = Path(net).resolve() if net else None
-        if self.net:
-            if not self.net.is_file():
-                raise LabError(f"network {net} does not exist")
-            if "EvalFile" in self.options:
-                raise LabError("give the network as a net or as the EvalFile option, not both")
+        if net and "EvalFile" in self.options:
+            raise LabError("give the network as a net or as the EvalFile option, not both")
         known = option_names(self.binary)
         if set(self.options) - known:
             self.args = ("--tune",)
@@ -107,22 +104,38 @@ class Player:
         for o in self.options:
             if o not in known:
                 raise LabError(f"{name} ({rel(self.binary)}) has no option {o}")
-        if self.net:
-            out = talk(self.binary, [f"setoption name EvalFile value {rel(self.net)}", "position startpos", "eval"])
-            if not re.search(r"^nnue", out, re.M):
-                raise LabError(f"{name} did not load {rel(self.net)}: {out.strip()[:300]}")
         version = talk(self.binary, ["version"])
         m = re.search(r"commit (\S+)", version)
         self.commit = m.group(1) if m else None
+        builtin = re.search(r" eval nnue (\S+)", version)  # older engines have no built-in network
+        self.evalfile, self.net_id = None, f"builtin:{builtin.group(1)}" if builtin else None
+        if net == "hce":
+            self.net_id = None
+            if builtin:
+                self.evalfile = "hce"
+        elif net:
+            path = Path(net).resolve()
+            if not path.is_file():
+                raise LabError(f"network {net} does not exist")
+            out = talk(self.binary, [f"setoption name EvalFile value {rel(path)}", "position startpos", "eval"])
+            if "could not load" in out or not re.search(r"^nnue", out, re.M):
+                raise LabError(f"{name} did not load {rel(path)}: {out.strip()[:300]}")
+            self.evalfile, self.net_id = rel(path), sha256(path)
 
     def uci_options(self) -> dict:
-        return {**self.options, **({"EvalFile": rel(self.net)} if self.net else {})}
+        return {**self.options, **({"EvalFile": self.evalfile} if self.evalfile else {})}
 
     def identity(self) -> dict:
-        """Everything that decides how it plays."""
+        """Everything that decides how it plays. net_sha256 None: hand-written evaluation."""
         return {"binary": rel(self.binary), "binary_sha256": sha256(self.binary), "commit": self.commit,
-                "net": rel(self.net) if self.net else None, "net_sha256": sha256(self.net) if self.net else None,
-                "options": self.options}
+                "net": self.evalfile, "net_sha256": self.net_id, "options": self.options}
+
+    def describe(self) -> str:
+        parts = [self.commit or "unknown commit"]
+        parts.append("hand-written evaluation" if not self.net_id else Path(self.evalfile).name if self.evalfile
+                     else self.net_id)
+        parts += [f"{k}={v}" for k, v in self.options.items()]
+        return f"{self.name} ({', '.join(parts)})"
 
     def fastchess(self) -> list[str]:
         return ["-engine", f"cmd={rel(self.binary)}", f"name={self.name}",

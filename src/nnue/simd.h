@@ -6,7 +6,7 @@
 //   screlu_dot: sum over i of clamp(a[i], 0, QA)^2 * w[i], computed as
 //     (clamp(a) * w) in int16 (exact: |w| <= 128), times clamp(a) into int32
 //     lane sums, reduced in int64. A term is at most 255 * 32640, so a lane
-//     may add 258 of them; hidden <= 1024 over >= 8 lanes adds at most 128.
+//     may add 258 of them; hidden <= 1024 over >= 4 lanes adds at most 256.
 
 #include <cstdint>
 
@@ -21,6 +21,9 @@
 #elif defined(__ARM_NEON)
 #define ENDGAME_SIMD_NEON 1
 #include <arm_neon.h>
+#elif defined(__SSE2__)  // also WebAssembly SIMD, through Emscripten's -msse2
+#define ENDGAME_SIMD_SSE2 1
+#include <emmintrin.h>
 #endif
 
 namespace endgame::nnue::simd {
@@ -134,6 +137,18 @@ inline std::int64_t screlu_dot(const std::int16_t* a, const std::int16_t* w, int
         s1 = vmlal_high_s16(s1, cw, c);
     }
     return std::int64_t(vaddlvq_s32(s0)) + std::int64_t(vaddlvq_s32(s1));
+#elif defined(ENDGAME_SIMD_SSE2)
+    const __m128i zero = _mm_setzero_si128(), qa = _mm_set1_epi16(QA);
+    __m128i sum = _mm_setzero_si128();
+    for (int i = 0; i < hidden; i += 8) {
+        __m128i x = _mm_load_si128(reinterpret_cast<const __m128i*>(a + i));
+        __m128i c = _mm_min_epi16(_mm_max_epi16(x, zero), qa);
+        __m128i cw = _mm_mullo_epi16(c, _mm_loadu_si128(reinterpret_cast<const __m128i*>(w + i)));
+        sum = _mm_add_epi32(sum, _mm_madd_epi16(cw, c));
+    }
+    alignas(16) std::int32_t lanes[4];
+    _mm_store_si128(reinterpret_cast<__m128i*>(lanes), sum);
+    return std::int64_t(lanes[0]) + lanes[1] + lanes[2] + lanes[3];
 #else
     return scalar::screlu_dot(a, w, hidden);
 #endif

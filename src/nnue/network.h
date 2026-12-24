@@ -70,6 +70,11 @@ bool load_file(const std::string& path, std::string* error = nullptr);
 bool load_memory(const void* data, std::size_t size, std::string* error = nullptr);
 void unload();
 
+// The network built into the binary. Returns false if there is none, in which
+// case the hand-written evaluation is used.
+bool load_embedded();
+bool has_embedded();
+
 // Serialise a network (used by tests).
 std::string serialize(const Network& net);
 

@@ -45,6 +45,8 @@ const char* simd::name() {
     return "avx2";
 #elif defined(ENDGAME_SIMD_NEON)
     return "neon";
+#elif defined(ENDGAME_SIMD_SSE2)
+    return "sse2";
 #else
     return "scalar";
 #endif
@@ -149,6 +151,12 @@ bool load_file(const std::string& path, std::string* error) {
     std::vector<char> buf((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     return load_memory(buf.data(), buf.size(), error);
 }
+
+extern const unsigned char embedded_net[];
+extern const std::size_t embedded_net_size;
+
+bool has_embedded() { return embedded_net_size > 0; }
+bool load_embedded() { return has_embedded() && load_memory(embedded_net, embedded_net_size); }
 
 int evaluate_reference(const Network& net, const Position& pos) {
     const int h = net.arch.hidden;

@@ -41,21 +41,26 @@ def register(name: str, train_run: str) -> None:
     say(f"registered {name} ({info['architecture']}) as a candidate")
 
 
-def path_of(name: str) -> str | None:
-    """File of a registered network; None for the hand-written evaluation."""
+def path_of(name: str) -> str:
+    """File of a registered network, or "hce" for the hand-written evaluation."""
     reg = load()
     name = reg["best"] if name == "best" else name
     if name not in reg["networks"]:
         return name  # a plain path
     want = reg["networks"][name]["sha256"]
     if want is None:
-        return None
-    p = DIR / f"{name}.nnue"
-    if not p.exists():
-        raise LabError(f"{rel(p)} is missing (networks are not all in git): export or retrain it")
-    if sha256(p) != want:
-        raise LabError(f"{rel(p)} does not match the registry's checksum")
-    return str(p)
+        return "hce"
+    return str(path_of_checked(name, want))
+
+
+def path_of_checked(name: str, want: str) -> Path:
+    """The file, preferably from networks/; the best one is also there as default.nnue."""
+    found = [p for p in (DIR / f"{name}.nnue", DIR / "default.nnue") if p.exists()]
+    for p in found:
+        if sha256(p) == want:
+            return p
+    raise LabError(f"no file in {rel(DIR)}/ matches the registry's checksum of {name}; only the best network is in "
+                   f"git, others come from their training run")
 
 
 def promote(name: str, sprt_run: str) -> None:
@@ -84,5 +89,6 @@ def promote(name: str, sprt_run: str) -> None:
         "elo": result["statistics"]["elo"], "elo_95": [result["statistics"]["elo_low"], result["statistics"]["elo_high"]],
         "llr": result["sprt"]["llr"], "nelo_bounds": [result["sprt"]["elo0"], result["sprt"]["elo1"]]})
     reg["best"] = name
+    shutil.copyfile(path_of_checked(name, net["sha256"]), DIR / "default.nnue")
     write_json(FILE, reg)
-    say(f"{name} is the new best network")
+    say(f"{name} is the new best network and will be built into the engine (networks/default.nnue)")

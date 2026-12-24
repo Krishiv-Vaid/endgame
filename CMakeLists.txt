@@ -117,7 +117,19 @@ endif()
 file(GLOB_RECURSE ENDGAME_CORE_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 list(REMOVE_ITEM ENDGAME_CORE_SOURCES ${CMAKE_SOURCE_DIR}/src/main.cpp)
 
-add_library(endgame_core STATIC ${ENDGAME_CORE_SOURCES})
+# The default network (networks/default.nnue, written by `endgame.py promote`).
+set(ENDGAME_NET "${CMAKE_SOURCE_DIR}/networks/default.nnue" CACHE FILEPATH "Network to build into the engine")
+set(ENDGAME_NET_CPP ${CMAKE_BINARY_DIR}/generated/embedded_net.cpp)
+set(_net_dep "")
+if(EXISTS ${ENDGAME_NET})
+  set(_net_dep ${ENDGAME_NET})
+endif()
+add_custom_command(OUTPUT ${ENDGAME_NET_CPP}
+    COMMAND ${CMAKE_COMMAND} -DIN=${ENDGAME_NET} -DOUT=${ENDGAME_NET_CPP} -P ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
+    DEPENDS ${_net_dep} ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
+    COMMENT "Embedding the default network" VERBATIM)
+
+add_library(endgame_core STATIC ${ENDGAME_CORE_SOURCES} ${ENDGAME_NET_CPP})
 target_include_directories(endgame_core PUBLIC src)
 target_link_libraries(endgame_core PUBLIC endgame_flags)
 # The git commit goes into the binary (training data and match records name it).
