@@ -120,6 +120,14 @@ list(REMOVE_ITEM ENDGAME_CORE_SOURCES ${CMAKE_SOURCE_DIR}/src/main.cpp)
 add_library(endgame_core STATIC ${ENDGAME_CORE_SOURCES})
 target_include_directories(endgame_core PUBLIC src)
 target_link_libraries(endgame_core PUBLIC endgame_flags)
+# The git commit goes into the binary (training data and match records name it).
+add_custom_target(endgame_version
+    COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_SOURCE_DIR} -DOUT=${CMAKE_BINARY_DIR}/generated/endgame_commit.h
+            -P ${CMAKE_SOURCE_DIR}/cmake/version.cmake
+    BYPRODUCTS ${CMAKE_BINARY_DIR}/generated/endgame_commit.h
+    VERBATIM)
+add_dependencies(endgame_core endgame_version)
+target_include_directories(endgame_core PRIVATE ${CMAKE_BINARY_DIR}/generated)
 
 add_executable(endgame src/main.cpp)
 target_link_libraries(endgame PRIVATE endgame_core)

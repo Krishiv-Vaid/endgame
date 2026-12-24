@@ -1,7 +1,6 @@
 #include "uci.h"
 
 #include <algorithm>
-#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -18,6 +17,7 @@
 #include "perft.h"
 #include "position.h"
 #include "search.h"
+#include "version.h"
 
 namespace endgame {
 
@@ -32,6 +32,7 @@ struct UciState {
     Engine engine;
     Position pos;
     bool chess960 = false;
+    bool failed = false;  // exit code of one-shot commands
 };
 
 // position [startpos | fen <fen>] [moves <m1> ...]
@@ -200,13 +201,16 @@ bool handle_command(UciState& u, const std::string& line) {
         Position copy = u.pos;
         divide(copy, depth, std::cout, token == "divide");
     } else if (token == "datagen") {
-        // datagen [threads N] [positions N] [nodes N] [hardnodes N] [plies N] [seed N] [out PREFIX]
+        // datagen [out PREFIX] [games N] [per-shard N] [threads N] [nodes N] [hardnodes N]
+        //         [seed N] [plies N] [seconds N] [format bin|txt] [net FILE]
         DatagenOptions o;
         std::string key;
         while (is >> key) {
             if (key == "out") is >> o.output;
             else if (key == "threads") is >> o.threads;
-            else if (key == "positions") is >> o.positions;
+            else if (key == "games") is >> o.games;
+            else if (key == "per-shard") is >> o.games_per_shard;
+            else if (key == "seconds") is >> o.max_seconds;
             else if (key == "nodes") is >> o.soft_nodes;
             else if (key == "hardnodes") is >> o.hard_nodes;
             else if (key == "plies") is >> o.random_plies;
@@ -215,49 +219,45 @@ bool handle_command(UciState& u, const std::string& line) {
                 std::string f;
                 is >> f;
                 o.binary = f != "txt";
+            } else if (key == "net") {
+                std::string f, err;
+                is >> f;
+                if (!nnue::load_file(f, &err)) {
+                    std::cout << "datagen: error: " << f << ": " << err << std::endl;
+                    u.failed = true;
+                    return true;
+                }
+            } else {
+                std::cout << "datagen: error: unknown argument " << key << std::endl;
+                u.failed = true;
+                return true;
             }
         }
         u.engine.stop();
-        run_datagen(o);
-    } else if (token == "txt2bin") {
-        // txt2bin <out.bin> <in.txt>...: convert "fen | score | result" lines.
-        std::string out, path, line;
-        is >> out;
-        ShardWriter w(out);
-        std::vector<PackedPosition> buf;
-        std::uint64_t bad = 0;
-        while (is >> path) {
-            std::ifstream in(path);
-            while (std::getline(in, line)) {
-                auto a = line.find('|'), b = line.rfind('|');
-                Position p;
-                if (a == std::string::npos || a == b || !p.set(line.substr(0, a))) {
-                    ++bad;
-                    continue;
-                }
-                int score = std::stoi(line.substr(a + 1, b - a - 1));
-                double res = std::stod(line.substr(b + 1));
-                buf.push_back(PackedPosition::pack(p, score, res > 0.75 ? 2 : res < 0.25 ? 0 : 1));
-                if (buf.size() == 65536) w.write(buf.data(), buf.size()), buf.clear();
-            }
-        }
-        w.write(buf.data(), buf.size());
-        std::cout << "wrote " << w.count() << " positions to " << out << " (" << bad << " bad lines)" << std::endl;
+        u.failed |= !run_datagen(o);
     } else if (token == "shardinfo") {
-        // shardinfo <file>...: verify shards and report record counts.
+        // shardinfo <file>...: verify every byte; one line per shard, exit code 1
+        // from the command line if any is bad.
         std::string path;
         std::uint64_t total = 0;
         while (is >> path) {
             std::vector<PackedPosition> recs;
             std::string err;
-            if (read_shard(path, recs, &err)) {
-                std::cout << path << ": " << recs.size() << " positions, checksum ok" << std::endl;
+            ShardHeader h{};
+            if (read_shard(path, recs, &err, &h)) {
+                std::cout << path << " ok positions " << recs.size() << " games " << h.games << " seed " << h.seed
+                          << " first_game " << h.first_game << " nodes " << h.soft_nodes << " engine " << h.engine
+                          << " net " << std::hex << h.net_hash << " checksum " << h.checksum << std::dec << '\n';
                 total += recs.size();
             } else {
-                std::cout << path << ": INVALID (" << err << ")" << std::endl;
+                std::cout << path << " INVALID " << err << '\n';
+                u.failed = true;
             }
         }
         std::cout << "total " << total << " positions" << std::endl;
+    } else if (token == "version") {
+        std::cout << ENGINE_NAME << ' ' << ENGINE_VERSION << " commit " << build_commit() << " simd "
+                  << nnue::simd::name() << std::endl;
     } else if (token == "bench") {
         int depth = 0;
         is >> depth;
@@ -290,7 +290,7 @@ int uci_main(int argc, char** argv) {
         }
         handle_command(*u, cmd);
         u->engine.wait();
-        return 0;
+        return u->failed ? 1 : 0;
     }
 
     std::string line;

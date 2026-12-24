@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <filesystem>
+#include <system_error>
 
 namespace endgame {
 
@@ -66,58 +68,50 @@ std::string PackedPosition::to_fen() const {
     return fen;
 }
 
-ShardWriter::ShardWriter(const std::string& path) {
-    file_ = std::fopen(path.c_str(), "wb");
-    if (!file_) return;
-    ShardHeader h{};
+bool write_shard(const std::string& path, ShardHeader h, const std::vector<PackedPosition>& records) {
     std::memcpy(h.magic, SHARD_MAGIC, 8);
-    std::fwrite(&h, sizeof(h), 1, file_);
+    h.record_size = sizeof(PackedPosition);
+    h.count = records.size();
+    h.checksum = fnv1a64(records.data(), records.size() * sizeof(PackedPosition));
+    const std::string tmp = path + ".tmp";
+    std::FILE* f = std::fopen(tmp.c_str(), "wb");
+    if (!f) return false;
+    bool ok = std::fwrite(&h, sizeof(h), 1, f) == 1;
+    ok = ok && std::fwrite(records.data(), sizeof(PackedPosition), records.size(), f) == records.size();
+    ok = std::fclose(f) == 0 && ok;
+    if (ok) {
+        std::error_code ec;
+        std::filesystem::rename(tmp, path, ec);
+        ok = !ec;
+    }
+    if (!ok) std::remove(tmp.c_str());
+    return ok;
 }
 
-ShardWriter::~ShardWriter() {
-    if (file_) std::fclose(file_);
-}
-
-void ShardWriter::write(const PackedPosition* records, std::size_t n) {
-    if (!file_ || !n) return;
-    std::fseek(file_, 0, SEEK_END);
-    std::fwrite(records, sizeof(PackedPosition), n, file_);
-    count_ += n;
-    checksum_ = fnv1a64(records, n * sizeof(PackedPosition), checksum_);
-    ShardHeader h{};
-    std::memcpy(h.magic, SHARD_MAGIC, 8);
-    h.count = count_;
-    h.checksum = checksum_;
-    std::fflush(file_);  // records first, then the header that covers them
-    std::fseek(file_, 0, SEEK_SET);
-    std::fwrite(&h, sizeof(h), 1, file_);
-    std::fflush(file_);
-}
-
-bool read_shard(const std::string& path, std::vector<PackedPosition>& out, std::string* error) {
+bool read_shard(const std::string& path, std::vector<PackedPosition>& out, std::string* error,
+                ShardHeader* header) {
+    std::FILE* f = std::fopen(path.c_str(), "rb");
+    const std::size_t start = out.size();
     auto fail = [&](const char* why) {
+        if (f) std::fclose(f);
+        out.resize(start);
         if (error) *error = why;
         return false;
     };
-    std::FILE* f = std::fopen(path.c_str(), "rb");
     if (!f) return fail("cannot open");
     ShardHeader h{};
-    if (std::fread(&h, sizeof(h), 1, f) != 1 || std::memcmp(h.magic, SHARD_MAGIC, 8) != 0) {
-        std::fclose(f);
-        return fail("bad magic");
-    }
-    std::size_t start = out.size();
+    if (std::fread(&h, sizeof(h), 1, f) != 1) return fail("truncated header");
+    if (std::memcmp(h.magic, SHARD_MAGIC, 8) != 0 || h.record_size != sizeof(PackedPosition))
+        return fail("bad magic (not an EGDATA02 shard)");
+    // Compare with the real size before trusting `count` with an allocation.
+    std::error_code ec;
+    const auto size = std::filesystem::file_size(path, ec);
+    if (ec || h.count > size || size != sizeof(h) + h.count * sizeof(PackedPosition)) return fail("wrong file size");
     out.resize(start + h.count);
-    std::size_t got = std::fread(out.data() + start, sizeof(PackedPosition), h.count, f);
+    if (std::fread(out.data() + start, sizeof(PackedPosition), h.count, f) != h.count) return fail("short read");
+    if (fnv1a64(out.data() + start, h.count * sizeof(PackedPosition)) != h.checksum) return fail("checksum mismatch");
     std::fclose(f);
-    if (got != h.count) {
-        out.resize(start);
-        return fail("short file");
-    }
-    if (fnv1a64(out.data() + start, h.count * sizeof(PackedPosition)) != h.checksum) {
-        out.resize(start);
-        return fail("checksum mismatch");
-    }
+    if (header) *header = h;
     return true;
 }
 
