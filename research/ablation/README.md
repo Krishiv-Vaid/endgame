@@ -17,4 +17,4 @@
 **Expectations.** Late move reductions, null move, history and the hash cutoff cost the most. Several others will not
 show a clear effect with 400 games: the interval is about ±30 Elo.
 
-Run it: `python3 research/ablation/run.py` (resumable, about 1.5 hours on 4 cores).
+Run it: `python3 research/ablation/run.py <commit>` (resumable, about an hour on 4 cores).

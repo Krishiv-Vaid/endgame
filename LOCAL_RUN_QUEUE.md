@@ -23,7 +23,7 @@ speed measured on yours. Add `--dry-run` to see it without starting.
 
 | # | Command | Answers | Estimate |
 |---|---|---|---|
-| 1 | `python3 tools/endgame.py research-run local-gauntlet` | rating on the CCRL Blitz scale | 9 h |
+| 1 | `python3 tools/endgame.py research-run local-gauntlet` | rating on the CCRL Blitz scale | 3–4 h |
 | 2 | `python3 tools/endgame.py research-run local-gen002` | is a larger second-generation network better | data 6–10 h, training 1–4 h, test 1–12 h |
 | 3 | `python3 tools/endgame.py research-run local-ltc-v1` | does the gain over v1.0 hold at 40+0.4 | under 1 h if the gain is large |
 | 4 | `python3 tools/endgame.py research-run local-tune-lmr` | better search constants | 15 h |

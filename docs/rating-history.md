@@ -1,0 +1,20 @@
+# Rating history
+
+Three kinds of numbers that must not be mixed or added up.
+
+## Anchored to CCRL Blitz (gauntlets)
+
+| Date | Build | Rating | Conditions |
+|---|---|---|---|
+| 2026-11-26 | M2 baseline + tuned evaluation (609cdac), before v1.0 | 2045 ± 26 | 988 games, 10+0.1, Apple M4, Stash 11–17; details in [gauntlets.md](gauntlets.md) |
+
+v1.0 and the 2.0 branch have no rating yet: `local-gauntlet` in [LOCAL_RUN_QUEUE.md](../LOCAL_RUN_QUEUE.md).
+
+## Self-play (version against version)
+
+Generated from the records in `experiments/results/` by `python3 tools/endgame.py report`; the older tests are in
+[PROGRESS.md](../PROGRESS.md).
+
+## Official lists
+
+None.

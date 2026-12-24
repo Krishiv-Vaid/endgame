@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+title: Endgame
+message: If you use this engine or its experiments, please cite it as below.
+type: software
+authors:
+  - given-names: Krishiv
+    family-names: Vaid
+repository-code: https://github.com/Krishiv-Vaid/endgame
+license: MIT
+version: 1.0.0
+date-released: 2026-11-27
