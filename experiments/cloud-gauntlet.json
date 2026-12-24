@@ -1,0 +1,14 @@
+{
+ "id": "cloud-gauntlet",
+ "title": "First rating of the 2.0 search with the hand-written evaluation",
+ "where": "cloud",
+ "question": "Where does 2.0 stand against engines with CCRL Blitz ratings?",
+ "hypothesis": "None: this is a measurement. Opponents were chosen after a 40-game scouting run, whose games are not counted.",
+ "decision": "The result, with its error bar, is stated as a cloud estimate until local-gauntlet replaces it.",
+ "steps": [
+  "gauntlet da10032 stash-25.0 stash-28.0 stash-30.0 stash-33.0 weiss-1.2 weiss-1.4 --id {id}-games --rounds 25 --tc 10+0.1 --concurrency 3 --seed 21"
+ ],
+ "return": [
+  "experiments/results/cloud-gauntlet-games.json"
+ ]
+}
