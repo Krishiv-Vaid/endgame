@@ -163,6 +163,29 @@ class Runs(TempDirTest):
         self.assertEqual(self.cli(*args[:-1], 1)[0], 0)  # thread count is not a setting
         self.assertEqual(self.cli("generate", "--id", "g", "--engine", e, "--games", 80)[0], 1)
 
+    @unittest.skipIf(sys.platform == "win32", "POSIX signals")
+    def test_termination_stops_the_child_and_can_be_continued(self):
+        import signal
+        import subprocess
+        import time
+        import shutil
+        run_id = f"test-term-{self.dir.name}"
+        self.addCleanup(shutil.rmtree, ROOT / "runs" / run_id, ignore_errors=True)
+        cmd = [sys.executable, ROOT / "tools/endgame.py", "generate", "--id", run_id, "--engine", engine(), "--games",
+               "400", "--per-shard", "5", "--nodes", "2000", "--threads", "1", "--teacher", "gen000"]
+        p = subprocess.Popen([str(c) for c in cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        d = ROOT / "runs" / run_id
+        deadline = time.time() + 40
+        while time.time() < deadline and not list(d.glob("data*.bin")):
+            time.sleep(0.2)
+        p.send_signal(signal.SIGTERM)
+        self.assertEqual(p.wait(30), 130)
+        self.assertEqual(json.loads((d / "run.json").read_text())["status"], "interrupted")
+        before = len(list(d.glob("data*.bin")))
+        time.sleep(3)
+        self.assertEqual(len(list(d.glob("data*.bin"))), before)  # nothing keeps running
+        self.assertFalse(list(d.glob("*.tmp")))
+
     def test_players_are_checked_before_any_game(self):
         e = engine()
         with self.assertRaisesRegex(LabError, "no option"):

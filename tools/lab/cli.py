@@ -13,6 +13,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import sys
 import zipfile
 from pathlib import Path
@@ -668,6 +669,7 @@ def main(argv: list[str] | None = None, smoke: bool = False, dry: bool = False) 
         a.dry_run = True
         if a.command not in PLANNED:
             return 0
+    signal.signal(signal.SIGTERM, signal.default_int_handler)  # `kill` saves the state like Ctrl-C
     try:
         return a.fn(a)
     except LabError as e:
