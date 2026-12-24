@@ -45,6 +45,11 @@ async function play(browser, base) {
   const p = watch(await (await browser.newContext({ viewport: { width: 1360, height: 820 } })).newPage());
   await p.goto(base);
   assert.ok(await p.locator('#evalBar').isHidden(), 'no evaluation bar before a game');
+  for (const [width, height] of [[1367, 683], [1440, 797], [1360, 820]]) { // sharp pieces: squares on whole pixels
+    await p.setViewportSize({ width, height });
+    const box = await p.locator('#board').boundingBox();
+    assert.ok([box.x, box.y, box.width / 8].every(Number.isInteger), `board on whole pixels: ${JSON.stringify(box)}`);
+  }
   await p.click('[data-level="1"]');
   await p.click('#setupPane button[type=submit]');
   await p.waitForSelector('text=Your move');

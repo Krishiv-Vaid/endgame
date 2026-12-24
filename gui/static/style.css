@@ -2,9 +2,14 @@
   --bg: #2a2926; --rail: #1f1e1c; --surface: #242320; --surface-2: #33312d; --surface-3: #403e39; --line: #3a3833;
   --text: #f3f2ee; --muted: #aba79f; --faint: #7d7a73; --accent: #6b9f4a; --accent-2: #7cb356; --accent-edge: #47702f;
   --radius: 8px; --eval-w: 26px; --gap: 20px; --rail-w: 148px; --panel-w: 384px;
-  --board: min(calc(100vh - 128px), calc(100vw - var(--rail-w) - var(--panel-w) - var(--eval-w) - 84px), 900px);
+  --board-fit: min(calc(100vh - 128px), calc(100vw - var(--rail-w) - var(--panel-w) - var(--eval-w) - 84px), 900px);
+  --board: var(--board-fit);
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: dark;
+}
+/* Squares of whole pixels keep the pieces sharp. Phones have enough pixels to use the full width instead. */
+@supports (width: round(down, 9px, 8px)) {
+  :root { --board: round(down, var(--board-fit), 8px); }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
@@ -28,6 +33,10 @@ h1, h2, h3, p { margin: 0; }
 
 /* ---------- Layout ---------- */
 .layout { margin-left: var(--rail-w); min-height: 100vh; display: flex; justify-content: center; align-items: center; gap: var(--gap); padding: 10px 20px; }
+/* Centring in an odd width or height would put the board on half a pixel. */
+@supports (width: round(down, 9px, 8px)) {
+  @media (min-width: 861px) { .layout { min-height: round(down, 100vh, 2px); width: round(down, calc(100% - var(--rail-w)), 2px); } }
+}
 .board-area { display: flex; flex-direction: column; gap: 8px; }
 .board-row { display: flex; gap: 8px; }
 .board-wrap { position: relative; width: var(--board); height: var(--board); }
@@ -87,14 +96,15 @@ h1, h2, h3, p { margin: 0; }
 .b-marks .faint.dot::after { inset: 39%; }
 .b-marks .hover { box-shadow: inset 0 0 0 calc(var(--board) / 150) rgba(255, 255, 255, .85); }
 .b-pieces { z-index: 3; }
-.b-piece { transition: transform var(--anim) cubic-bezier(.25, .7, .35, 1); will-change: transform; }
+/* No will-change here: it would keep every piece as a bitmap, which is blurry between pixels and when enlarged. */
+.b-piece { transition: transform var(--anim) cubic-bezier(.25, .7, .35, 1); }
 .b-piece.moving { z-index: 2; }
 .b-piece.leaving { z-index: 0; }
 .b-piece.dragging { transition: none; z-index: 5; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .3)); }
 .b-piece.mine { pointer-events: auto; cursor: grab; }
 .b-piece.dragging { cursor: grabbing; }
 .piece-img { width: 100%; height: 100%; display: block; -webkit-user-drag: none; }
-.b-piece .piece-img { padding: 3%; }
+.b-piece .piece-img { padding: 2%; }
 .b-arrows { z-index: 4; width: 100%; height: 100%; }
 .b-badge { z-index: 5; }
 .b-badge .badge { position: absolute; top: -17%; right: -17%; width: 42%; height: 42%; font-size: calc(var(--board) / 36); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }

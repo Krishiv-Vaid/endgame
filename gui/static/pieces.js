@@ -3,7 +3,8 @@
 // A piece is a silhouette made of simple shapes, plus inner lines. It is
 // painted in layers: outline, shadow colour, then the same silhouette in the
 // main colour shifted left and clipped, which leaves a shaded right edge.
-// Each piece becomes a standalone SVG image, so it is drawn once per page.
+// Each piece becomes a standalone SVG image. Its large nominal size keeps
+// browsers from drawing it small and enlarging it.
 
 const FOOT = '<path d="M24 91c-3 0-4-2-4-4 0-6 4-9 9-10h42c5 1 9 4 9 10 0 2-1 4-4 4z"/>';
 const FOOT_LINE = '<path d="M29 78h42"/>';
@@ -31,7 +32,7 @@ const SHAPES = {
     line: `<path d="M24 65c17-5 35-5 52 0"/>${FOOT_LINE}`,
   },
   k: {
-    body: `<path d="M45 5h10v8h8v9h-8v10H45V22h-8v-9h8z"/><path d="M29 78c0-6-2-11-6-16-5-6-8-11-8-17 0-9 7-15 16-15 9 0 15 4 19 11 4-7 10-11 19-11 9 0 16 6 16 15 0 6-3 11-8 17-4 5-6 10-6 16z"/>${FOOT}`,
+    body: `<path d="M45 5h10v8h8v9h-8v15H45V22h-8v-9h8z"/><path d="M29 78c0-6-2-11-6-16-5-6-8-11-8-17 0-9 7-15 16-15 9 0 15 4 19 11 4-7 10-11 19-11 9 0 16 6 16 15 0 6-3 11-8 17-4 5-6 10-6 16z"/>${FOOT}`,
     line: `<path d="M50 41v20M26 65c16-5 32-5 48 0"/>${FOOT_LINE}`,
   },
 };
@@ -53,10 +54,10 @@ export function pieceUrl(piece, set = 'studio') {
     const type = piece.toLowerCase();
     const [main, shade, outline, inner] = (PIECE_SETS[set] || PIECE_SETS.studio)[piece === type ? 'b' : 'w'];
     const { body, line, dot = '' } = SHAPES[type];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="c">${body}</clipPath></defs>`
-      + `<g fill="${outline}" stroke="${outline}" stroke-width="6" stroke-linejoin="round">${body}</g>`
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 100 100"><defs><clipPath id="c">${body}</clipPath></defs>`
+      + `<g fill="${outline}" stroke="${outline}" stroke-width="5" stroke-linejoin="round">${body}</g>`
       + `<g fill="${shade}">${body}</g><g clip-path="url(#c)"><g fill="${main}" transform="translate(-7 -1)">${body}</g></g>`
-      + `<g fill="none" stroke="${inner}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${line}</g>`
+      + `<g fill="none" stroke="${inner}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${line}</g>`
       + `<g fill="${inner}">${dot}</g></svg>`;
     url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
     cache.set(key, url);
