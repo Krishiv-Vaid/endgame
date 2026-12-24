@@ -103,7 +103,7 @@ function remember(pos, res) {
   if (res.score) state.evals.set(pos.fen(), { score: res.score, depth: res.depth, pv: res.pv || [], turn: pos.turn });
 }
 
-const engineFailed = (e) => toast(`Engine error: ${e.message}`, 5000);
+const engineFailed = (e) => { if (!(e instanceof engine.Stopped)) toast(`Engine error: ${e.message}`, 5000); };
 
 async function engineTurn() {
   const g = state.play.game;

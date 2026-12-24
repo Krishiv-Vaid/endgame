@@ -144,7 +144,7 @@ async function analyze() {
       render();
     }
   } catch (e) {
-    if (token === state.token) toast(`Engine error: ${e.message}`, 6000);
+    if (token === state.token && !(e instanceof engine.Stopped)) toast(`Engine error: ${e.message}`, 6000);
   } finally {
     if (token === state.token) { state.running = false; render(); }
   }

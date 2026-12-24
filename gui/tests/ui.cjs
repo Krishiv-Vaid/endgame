@@ -103,10 +103,15 @@ async function play(browser, base) {
   await p.keyboard.press('f');
   await click(p, 'c2', true); await click(p, 'c4', true);
   assert.equal((await moves(p)).length, 3);
+  // Loading a game while the start position is analysed must not report the cancelled search as an error.
+  await p.keyboard.press('Home');
+  await p.waitForTimeout(300);
   await p.click('#loadBtn');
   await p.fill('#loadText', '1. e4 e5 2. Nf3');
   await p.click('#loadDialog [value=ok]');
   assert.deepEqual(await moves(p), ['e4', 'e5', 'Nf3']);
+  await p.waitForTimeout(200);
+  assert.equal(await p.innerText('#toast'), '');
   await p.waitForFunction(() => document.querySelectorAll('#lines .line span').length === 3, null, { timeout: 20000 });
   await shot(p, 'analysis');
   await p.click('#navPlay'); // the finished game is still there

@@ -8,7 +8,8 @@ let pending = null; // { id, resolve, reject }
 let nextId = 1;
 let starting = null; // promise while a worker loads, so two callers never start two
 
-class Stopped extends Error {}
+// Rejection of a search that stop() or a newer search ended: not a failure.
+export class Stopped extends Error {}
 
 function spawn() {
   starting ||= startWorker().finally(() => { starting = null; });

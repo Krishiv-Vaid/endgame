@@ -9,7 +9,7 @@ project stands.
 | | |
 |---|---|
 | Release | v1.0 (engine of 67c49f6, bench 5004669 at depth 6), also the fallback |
-| In development | 2.0 on `claude/lucid-shannon-9cin2i` |
+| In development | 2.0, on `main` |
 | Best verified build | eb59aa2 with the hand-written evaluation (77-1-0 against v1.0 at 8+0.08) |
 | Bench | 3253787 (depth 12) |
 | Latest gauntlet Elo | **2045 ± 26** CCRL Blitz, for the build before v1.0; nothing newer has been rated |

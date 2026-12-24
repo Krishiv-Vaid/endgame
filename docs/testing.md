@@ -13,9 +13,12 @@
 | Threads | ThreadSanitizer; torn hash entries under concurrent writers | CI |
 | Memory | AddressSanitizer and UBSan, GCC and Clang | CI |
 | Protocol | handshake, stop, ponder, garbage input, empty clocks | `tools/tests/test_uci.py` |
+| Board, review, extension | driven in a real browser | `gui/tests/ui.cjs` |
+| Browser rules | the engine's perft suite | `gui/tests/perft.mjs` |
 | Lab | statistics, evidence rules, interrupted runs | `tools/tests/test_lab.py`, `test_trainer.py` |
 
-`python3 tools/endgame.py test` runs all of it; `--quick` leaves out perft.
+`python3 tools/endgame.py test` runs the engine and lab tests; `--quick` leaves out perft. The browser tests run
+with Node.
 
 ## Strength
 

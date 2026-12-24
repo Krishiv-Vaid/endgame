@@ -1,13 +1,13 @@
 {
   "name": "Endgame",
   "short_name": "Endgame",
-  "description": "Play chess against the Endgame engine.",
+  "description": "Play the Endgame chess engine, analyse positions and review your games.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1b1c1e",
-  "theme_color": "#1b1c1e",
+  "background_color": "#201f1d",
+  "theme_color": "#201f1d",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },

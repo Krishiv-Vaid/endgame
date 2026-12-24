@@ -6,7 +6,7 @@ them. Each is defined in `experiments/<name>.json` (question, hypothesis, decisi
 ## Once
 
 ```sh
-git fetch && git switch claude/lucid-shannon-9cin2i
+git switch main && git pull
 python3 tools/endgame.py doctor
 python3 tools/endgame.py setup --train      # fastchess, opening books, PyTorch in tools/.venv (about 1.5 GB)
 python3 tools/endgame.py test               # send the last lines if anything fails

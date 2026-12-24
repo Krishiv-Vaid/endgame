@@ -7,7 +7,7 @@
 | Evaluation | `nnue/`, `eval_hce`, `hce_params.inc` | network ([nnue.md](nnue.md)); hand-written evaluation as fallback and generation 0 |
 | Data | `datagen`, `packed` | self-play and its file format ([training.md](training.md)) |
 | Interface | `uci`, `bench`, `version` | UCI protocol, benchmark, build identity |
-| Browser | `gui/`, `extension/` | board and game review on the WebAssembly build |
+| Browser | `gui/`, `extension/` | board ([board.md](board.md)) and game review ([review.md](review.md)) on the WebAssembly build |
 | Lab | `tools/endgame.py`, `tools/lab/`, `tools/trainer/` | builds, data, training, matches, records |
 
 ## Threads
