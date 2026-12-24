@@ -69,7 +69,8 @@ From here on every test is a record in `experiments/results/` (`python3 tools/en
 - Training: 20 epochs in 36 min on 4 cores; best epoch 17. Validation loss was flat from about epoch 8 while the training
   loss kept falling, so more data is likely to help more than longer training.
 - The SPRT stopped at 702 games. An Elo from a test that stops early is somewhat too high.
-- Open: the win/draw/loss fit (`UCI_ShowWDL`) and the level ratings were made with the hand-written evaluation.
+- The win/draw/loss fit (`UCI_ShowWDL`) was redone for the network. Open: the level ratings, made with the hand-written
+  evaluation.
 
 ### M1 — move generation (2026-11-25, Apple M4, single thread, Release, `-mcpu=native`)
 

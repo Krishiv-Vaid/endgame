@@ -21,3 +21,6 @@ time draws are more likely. For human games the curve is much flatter, so the ga
 to human games.
 
 `fit.py <shards> --name NAME` writes `NAME.md` and prints the C++ constants.
+
+**In use:** [gen001-15k](gen001-15k.md), fitted to 15,000 games with the first network. On its held-out games the log loss
+is 0.646; the constants fitted to the hand-written evaluation give 0.927 there, so a new default network needs a new fit.

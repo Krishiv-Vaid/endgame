@@ -17,8 +17,8 @@ struct Wdl {
 inline Wdl win_draw_loss(int score, int pieces) {
     if (score >= VALUE_MATE_IN_MAX_PLY) return {1000, 0, 0};
     if (score <= VALUE_MATED_IN_MAX_PLY) return {0, 0, 1000};
-    constexpr double A[4] = {95.93, -79.19, 223.68, -170.15};
-    constexpr double B[4] = {91.33, 27.38, 48.66, -39.83};
+    constexpr double A[4] = {152.20, -171.56, 663.52, -568.52};
+    constexpr double B[4] = {142.24, 108.54, 161.62, -258.45};
     const double x = (pieces - 17) / 15.0;
     const double a = A[0] + x * (A[1] + x * (A[2] + x * A[3]));
     const double b = B[0] + x * (B[1] + x * (B[2] + x * B[3]));
