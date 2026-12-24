@@ -141,6 +141,7 @@ void cmd_setoption(UciState& u, std::istringstream& is) {
     if (lower == "hash") u.engine.set_hash(std::size_t(as_int(1, 65536, 16)));
     else if (lower == "move overhead") u.engine.move_overhead = as_int(0, 5000, 10);
     else if (lower == "uci_chess960") u.chess960 = value == "true";
+    else if (lower == "uci_showwdl") u.engine.show_wdl = value == "true";
     else if (lower == "evalfile") {
         std::string err;
         if (load_eval(value, &err)) std::cout << "info string evaluation: " << eval_name() << std::endl;
@@ -176,6 +177,7 @@ bool handle_command(UciState& u, const std::string& line) {
                   << "option name MultiPV type spin default 1 min 1 max " << MAX_MOVES << "\n"
                   << "option name Clear Hash type button\n"
                   << "option name UCI_Chess960 type check default false\n"
+                  << "option name UCI_ShowWDL type check default false\n"
                   << "option name EvalFile type string default " << (nnue::has_embedded() ? "<builtin>" : "hce") << "\n";
         if (g_tune)
             for (const ParamInfo& p : param_list()) {

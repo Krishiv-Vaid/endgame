@@ -125,6 +125,7 @@ public:
     void new_game();
     int move_overhead = 10;
     int multipv = 1;
+    bool show_wdl = false;
 
     // Asynchronous search for UCI: prints info lines and "bestmove".
     void go(const Position& pos, const SearchLimits& limits);

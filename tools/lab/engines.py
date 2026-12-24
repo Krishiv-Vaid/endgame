@@ -106,7 +106,8 @@ class Player:
                 raise LabError(f"{name} ({rel(self.binary)}) has no option {o}")
         version = talk(self.binary, ["version"])
         m = re.search(r"commit (\S+)", version)
-        self.commit = m.group(1) if m else None
+        built = re.search(r"endgame-([0-9a-f]{7})", self.binary.name)  # v1.0 does not know its commit
+        self.commit = m.group(1) if m else built.group(1) if built else None
         builtin = re.search(r" eval nnue (\S+)", version)  # older engines have no built-in network
         self.evalfile, self.net_id = None, f"builtin:{builtin.group(1)}" if builtin else None
         if net == "hce":

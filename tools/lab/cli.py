@@ -15,6 +15,7 @@ import shlex
 import shutil
 import signal
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -493,6 +494,8 @@ def cmd_status(a) -> int:
     rows = [(d, read_json(d / "run.json")) for d in sorted(RUNS.glob("*")) if (d / "run.json").exists()]
     for d, i in rows:
         spent = sum(s.get("seconds", 0) for s in i["sessions"])
+        if effective_status(d, i) == "running":
+            spent += time.time() - (d / "lock").stat().st_mtime
         say(f"{i['id']:<28} {i['kind']:<9} {effective_status(d, i):<12} {duration(spent):>8}  {i.get('error') or ''}".rstrip())
     if not rows:
         say("no runs yet")

@@ -13,6 +13,7 @@
 #include "movepick.h"
 #include "params.h"
 #include "search.h"
+#include "wdl.h"
 
 using namespace endgame;
 
@@ -430,4 +431,20 @@ TEST_CASE("deep iterative deepening on a search thread does not overflow the sta
     engine.go(pos, limits);
     engine.wait();
     CHECK_FALSE(engine.searching());
+}
+
+TEST_CASE("win/draw/loss: a distribution, symmetric, monotonic in the score") {
+    for (int pieces = 2; pieces <= 32; ++pieces) {
+        int last = -1;
+        for (int cp = -3000; cp <= 3000; cp += 7) {
+            const Wdl w = win_draw_loss(cp, pieces), m = win_draw_loss(-cp, pieces);
+            CHECK(w.win + w.draw + w.loss == 1000);
+            CHECK(std::min({w.win, w.draw, w.loss}) >= 0);
+            CHECK((w.win == m.loss && w.loss == m.win));
+            CHECK(w.win >= last);
+            last = w.win;
+        }
+        CHECK(win_draw_loss(VALUE_MATE - 3, pieces).win == 1000);
+        CHECK(win_draw_loss(-VALUE_MATE + 4, pieces).loss == 1000);
+    }
 }

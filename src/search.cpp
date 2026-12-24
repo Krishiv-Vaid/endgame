@@ -10,6 +10,7 @@
 #include "eval_hce.h"
 #include "movepick.h"
 #include "params.h"
+#include "wdl.h"
 
 namespace endgame {
 
@@ -130,7 +131,12 @@ void Worker::print_info(int depth) const {
         if (score == -VALUE_INF) continue;
         std::ostringstream os;
         os << "info depth " << depth << " seldepth " << rm.seldepth << " multipv " << i + 1 << " score "
-           << score_to_uci(score) << " nodes " << nodes << " nps " << nps << " hashfull "
+           << score_to_uci(score);
+        if (engine_.show_wdl) {
+            const Wdl w = win_draw_loss(score, popcount(pos_.pieces()));
+            os << " wdl " << w.win << ' ' << w.draw << ' ' << w.loss;
+        }
+        os << " nodes " << nodes << " nps " << nps << " hashfull "
            << engine_.tt().hashfull() << " time " << elapsed << " pv";
         // Walk the PV on a copy so moves print in the right notation.
         Position p = pos_;
