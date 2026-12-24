@@ -17,21 +17,18 @@
 
 ## How strong is it?
 
-The development version of 2.0 is rated about **3148 ± 42** on the CCRL Blitz scale, measured over 300 games against engines
-with published ratings. It beat version 1.0 by 77 wins to 0, with 1 draw.
-
-That was before its first neural network, which has since beaten the hand-written evaluation 331–171 with 200 draws
-(+81 ± 20 Elo between the two versions). Gains against itself don't carry over in full to other opponents, so the rating
-will be measured again.
+Version 2.0 is rated **3246 ± 29** on the CCRL Blitz scale, measured over 600 games against engines with published ratings.
+Its first neural network, trained only on its own games, is worth 81 ± 20 Elo over the hand-written evaluation it replaced. In
+development, 2.0 beat version 1.0 by 77 wins to 0, with 1 draw.
 
 | Opponent | CCRL Blitz | Wins | Draws | Losses |
 |---|---|---|---|---|
-| Stash 25 | 2932 | 35 | 13 | 2 |
-| Weiss 1.2 | 3055 | 22 | 19 | 9 |
-| Stash 28 | 3082 | 20 | 18 | 12 |
-| Stash 30 | 3153 | 18 | 24 | 8 |
-| Weiss 1.4 | 3254 | 6 | 13 | 31 |
-| Stash 33 | 3273 | 7 | 14 | 29 |
+| Stash 28 | 3082 | 58 | 25 | 17 |
+| Stash 30 | 3153 | 48 | 37 | 15 |
+| Weiss 1.4 | 3254 | 33 | 36 | 31 |
+| Stash 33 | 3273 | 25 | 44 | 31 |
+| Weiss 2.0 | 3318 | 21 | 29 | 50 |
+| Stash 35 | 3345 | 13 | 45 | 42 |
 
 This is the project's own measurement at 10 seconds plus 0.1 per move, not an official CCRL rating, and engine ratings don't
 convert to Chess.com or Lichess ratings. [All measurements](docs/rating-history.md)
@@ -94,7 +91,7 @@ python3 tools/endgame.py sprt HEAD v1.0 --id my-test --profile quick
 
 ## Next
 
-- A new rating with the network, then a second network from its own games
+- A second network, trained on games of the first
 - Tune the search constants, which are still first guesses
 - Endgame tablebases (Syzygy) and profile-guided releases
 - Release 2.0

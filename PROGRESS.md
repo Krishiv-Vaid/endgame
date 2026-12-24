@@ -12,7 +12,7 @@ project stands.
 | In development | 2.0, on `main` |
 | Best verified build | d17402a with network gen001 (+80.6 [+61.3, +100.4] Elo against the same build with the hand-written evaluation) |
 | Bench | 3537136 (depth 12) with gen001; 3253787 with `EvalFile hce` |
-| Latest gauntlet Elo | **3148 ± 42** CCRL Blitz (300 games, cloud, 2026-12-24); measured before the network; before v1.0 it was 2045 ± 26 |
+| Latest gauntlet Elo | **3246 ± 29** CCRL Blitz scale, self-measured (600 games, cloud, 2026-12-24); 3148 ± 42 before the network; 2045 ± 26 before v1.0 |
 | Default net | gen001: (768 -> 256)x2 -> 1, SCReLU, 9.0 M positions |
 
 ## Releases
@@ -32,7 +32,7 @@ project stands.
   feature, because the gain was far beyond doubt; the value of each technique is measured by ablation afterwards
   (`research/ablation`). The constants are untuned: `local-tune-lmr`.
 - [ ] **M5 — NNUE + self-play loop**: network code, trainer and self-play work; generation 1 passed its test and is the default; generation 2 is `local-gen002`
-- [ ] **M6 — Polish to 3200+** → release `v2.0`. 3148 ± 42 was measured without the network; not rated since.
+- [ ] **M6 — Polish to 3200+** → release `v2.0`. Self-measured 3246 ± 29 (600 games at 10+0.1); 2.0 is waiting for release.
 
 ## Elo log
 

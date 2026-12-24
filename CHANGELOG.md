@@ -2,7 +2,8 @@
 
 ## 2.0 (in development, not released)
 
-About 3148 ± 42 on the CCRL Blitz scale (300 games), measured before the network; the build before 1.0 had 2045 ± 26.
+3246 ± 29 on the CCRL Blitz scale, self-measured over 600 games; the build before 1.0 had 2045 ± 26.
+See [docs/release-notes/v2.0.md](docs/release-notes/v2.0.md).
 
 **Playing strength**
 - New search: null move, late move reductions, futility and history pruning, razoring, ProbCut, singular extensions,

@@ -7,6 +7,28 @@ are a maximum-likelihood fit with the opponents fixed at their CCRL values
 (`tools/gauntlet/rate.py`). Error bars are 95% and include the anchors' own
 published errors.
 
+## 2026-12-24 — 2.0 release candidate (d644367, network gen001)
+
+10+0.1 on a 4-core cloud Xeon, 3 concurrent, 100 games per opponent. Opponents and number of games were registered in
+`experiments/release-2.0-gauntlet.json` before the games; record in `experiments/results/release-2.0-gauntlet-games.json`.
+
+| Opponent | CCRL Blitz | W-D-L | Score | Perf |
+|---|---|---|---|---|
+| Stash 28.0 | 3082 | 58-25-17 | 70.5% | 3233 |
+| Stash 30.0 | 3153 | 48-37-15 | 66.5% | 3272 |
+| Weiss 1.4 | 3254 | 33-36-31 | 51.0% | 3261 |
+| Stash 33.0 | 3273 | 25-44-31 | 47.0% | 3252 |
+| Weiss 2.0 | 3318 | 21-29-50 | 35.5% | 3214 |
+| Stash 35.0 | 3345 | 13-45-42 | 35.5% | 3241 |
+
+- All 600 games: **3246 ± 29**. No crash, time loss or illegal move.
+- One core was left free. Small jobs ran on it during the match (writing documents, short engine checks, downloading
+  games), which may have disturbed some games of either side.
+- Against the 2.0 of the next section, with other opponents and a hand-written evaluation, that is 98 points more. The
+  direct test between the two evaluations gave +81 ± 20.
+- The opponents' strength at this faster time control and on this machine may differ from their CCRL rating. The error bar
+  does not include that.
+
 ## 2026-12-24 — 2.0 in development (f108796, hand-written evaluation)
 
 10+0.1 on a 4-core cloud Xeon, 3 concurrent, 50 games per opponent. Registered in `experiments/cloud-gauntlet.json`
