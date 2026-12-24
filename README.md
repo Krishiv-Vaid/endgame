@@ -97,8 +97,7 @@ python3 tools/endgame.py sprt HEAD v1.0 --id my-test --profile quick
 
 ## Credits
 
-Written by **Krishiv Vaid** with the help of an AI coding assistant (Claude Code), which wrote much of the code, tests and
-documentation under the author's direction. Claims about strength rest on recorded games, not on the assistant's word.
+Written by **Krishiv Vaid**.
 
 All engine code is original, and no code, weights or training data come from other engines. The ideas are published ones,
 named in [search.md](docs/search.md) and [nnue.md](docs/nnue.md). With thanks to the
