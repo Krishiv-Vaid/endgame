@@ -6,10 +6,16 @@ let mode = null; // 'wasm' | 'server'
 let worker = null;
 let pending = null; // { id, resolve, reject }
 let nextId = 1;
+let starting = null; // promise while a worker loads, so two callers never start two
 
 class Stopped extends Error {}
 
 function spawn() {
+  starting ||= startWorker().finally(() => { starting = null; });
+  return starting;
+}
+
+function startWorker() {
   return new Promise((resolve, reject) => {
     const w = new Worker('engine-worker.js');
     const timer = setTimeout(() => { w.terminate(); reject(new Error('engine load timed out')); }, 20000);
@@ -17,6 +23,7 @@ function spawn() {
       const d = e.data;
       if (d.type === 'ready') { clearTimeout(timer); worker = w; resolve(); }
       else if (d.type === 'error') { clearTimeout(timer); w.terminate(); reject(new Error(d.message)); }
+      else if (d.type === 'info') { if (pending && pending.id === d.id) pending.onInfo(d.info); }
       else if (d.type === 'result' && pending && pending.id === d.id) {
         const p = pending;
         pending = null;
@@ -57,21 +64,25 @@ export async function init() {
   return mode;
 }
 
-// { fen, moves: [uci...], depth?, movetime? } -> { bestmove, score, depth, pv }
-export async function search(params) {
+// { fen, moves: [uci...], depth?, movetime?, exclude?, multipv? } -> { bestmove, score, depth, pv }.
+// onInfo receives { multipv, depth, score, pv, nodes, nps } while the search
+// runs (WebAssembly engine only). A newer search or stop() rejects this one.
+export async function search(params, onInfo = null) {
   if (mode === 'server') return post('/api/search', params);
   if (mode !== 'wasm') throw new Error('engine not loaded');
-  if (pending) await stop();
+  if (pending) stop();
+  const id = nextId++;
   if (!worker) await spawn();
+  if (id !== nextId - 1) throw new Stopped('stopped');
   return new Promise((resolve, reject) => {
-    const id = nextId++;
-    pending = { id, resolve, reject };
-    worker.postMessage({ type: 'search', id, ...params });
+    pending = { id, resolve, reject, onInfo: onInfo || (() => {}) };
+    worker.postMessage({ type: 'search', id, live: !!onInfo, ...params });
   });
 }
 
 // Abandons the current search, if any. In the worker that means restarting it.
 export async function stop() {
+  nextId++; // also drops a search still waiting for the worker
   if (mode === 'server') { post('/api/stop', {}).catch(() => {}); return; }
   if (!pending) return;
   const p = pending;

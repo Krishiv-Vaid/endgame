@@ -1,6 +1,6 @@
 // Move classification for the review page.
 //
-// Every position in the game is searched at level 8. A move is judged by how
+// Every position in the game is searched. A move is judged by how
 // much of the mover's winning chance it gives up compared with the engine's
 // best move, using the same win-probability curve as Lichess. The thresholds
 // follow Chess.com's published expected-points bands.
@@ -80,7 +80,11 @@ export function classify(game, evals, probes, i, book = []) {
   const move = game.moves[i];
   const here = evals[i];
   const next = evals[i + 1];
-  if (book[i]) return { cls: 'book', best: here?.best || '', bestSan: '', accuracy: null };
+  // The opening list contains outright blunders (Fool's Mate), so a book move
+  // that costs as much as a mistake is judged like any other move.
+  if (book[i] && !(here && next && winChance(here.cp) - winChance(-next.cp) >= 0.10)) {
+    return { cls: 'book', best: here?.best || '', bestSan: '', accuracy: null };
+  }
   if (!here || !next) return null;
 
   const legal = pos.legalMoves();

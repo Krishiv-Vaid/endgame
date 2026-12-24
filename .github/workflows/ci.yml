@@ -206,3 +206,8 @@ jobs:
         run: source ~/emsdk/emsdk_env.sh && gui/wasm/build.sh
       - name: Check
         run: node gui/wasm/check.cjs
+      - name: Board, review page and extension in a browser
+        run: |
+          extension/build.sh
+          npm install --no-save --prefix ~/pw playwright@1.56 && npx --prefix ~/pw playwright install --with-deps chromium
+          NODE_PATH=~/pw/node_modules node gui/tests/ui.cjs

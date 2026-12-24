@@ -129,7 +129,7 @@ const ARCHIVE_MONTHS = 3;
 
 // Looks the game up in the player's public archive of finished games.
 export async function fromChessCom(id, username) {
-  if (!username) throw new Error('Add your Chess.com username in the extension popup to review Chess.com games.');
+  if (!username) throw new Error('Enter your Chess.com username to review Chess.com games.');
   const user = encodeURIComponent(username.trim().toLowerCase());
   const list = await fetch(`https://api.chess.com/pub/player/${user}/games/archives`);
   if (list.status === 404) throw new Error(`Chess.com has no player called "${username}".`);

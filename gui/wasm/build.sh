@@ -12,6 +12,6 @@ em++ -std=c++20 -O3 -msimd128 -msse2 -DNDEBUG -Isrc $sources "$net_cpp" gui/wasm
   -o "$out/endgame.js" \
   -sENVIRONMENT=worker,node -sMODULARIZE=1 -sEXPORT_NAME=EndgameModule \
   -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sTOTAL_STACK=16MB \
-  -sEXPORTED_FUNCTIONS=_eg_init,_eg_new_game,_eg_search \
+  -sEXPORTED_FUNCTIONS=_eg_init,_eg_new_game,_eg_set_multipv,_eg_search \
   -sEXPORTED_RUNTIME_METHODS=ccall,cwrap
 ls -l "$out"

@@ -15,6 +15,13 @@
 - FEN strings with impossible armies or huge counters could corrupt memory.
 - Match scripts reported crashed matches as finished.
 
+**Board and extension**
+- New design with one board shared by the website and the extension: new piece art, piece animation, arrows, sounds.
+- Analysis mode with three live engine lines, for both sides, from a FEN or PGN.
+- Game review on the website too, with an evaluation graph, key moments and three depths.
+- Settings window: legal moves for one or all pieces, eight boards, four piece sets and more.
+- A losing move from the opening list (Fool's Mate) is no longer labelled Book.
+
 **Tools**
 - `tools/endgame.py`: builds, self-play data, training, matches, sequential tests, gauntlets, tuning, experiments and
   records, all resumable.

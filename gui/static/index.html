@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1b1c1e">
+  <meta name="theme-color" content="#201f1d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Play chess against the Endgame engine in your browser.">
+  <meta name="description" content="Play chess against the Endgame engine, analyse positions and review your games in your browser.">
   <title>Endgame</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -15,165 +15,94 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="logo" href="./" aria-label="Endgame" id="logo"></a>
-    <div class="top-actions">
-    <a class="ext-link" href="endgame-extension.zip" download title="Browser extension: review your finished Lichess and Chess.com games with Endgame">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-      <span>Review extension</span>
-    </a>
-    <div class="settings">
-      <button class="icon-btn" id="settingsBtn" aria-haspopup="true" aria-expanded="false" title="Settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-      </button>
-      <div class="menu" id="settingsMenu" hidden>
-        <div class="menu-row">
-          <span>Board</span>
-          <div class="swatches" id="themeSwatches" role="radiogroup" aria-label="Board theme">
-            <button data-theme="classic" title="Classic" role="radio"></button>
-            <button data-theme="green" title="Green" role="radio"></button>
-            <button data-theme="slate" title="Slate" role="radio"></button>
-            <button data-theme="sand" title="Sand" role="radio"></button>
-          </div>
-        </div>
-        <label class="menu-row switch-row">
-          <span>Evaluation bar</span>
-          <input type="checkbox" id="evalToggle" class="switch">
-        </label>
-        <label class="menu-row switch-row">
-          <span>Show legal moves</span>
-          <input type="checkbox" id="legalToggle" class="switch">
-        </label>
-        <a class="menu-row menu-link" href="https://github.com/Krishiv-Vaid/endgame#review-your-games-browser-extension" target="_blank" rel="noopener">
-          <span>How to install the extension</span><span aria-hidden="true">↗</span>
-        </a>
-      </div>
-    </div>
-    </div>
-  </header>
+  <nav class="rail" aria-label="Main">
+    <a class="brand" href="./"><img src="icon.svg" alt=""><span>Endgame</span></a>
+    <button class="rail-item" id="navPlay" data-icon="play" title="Play" aria-label="Play"><span>Play</span></button>
+    <button class="rail-item" id="navAnalysis" data-icon="analysis" title="Analysis" aria-label="Analysis"><span>Analysis</span></button>
+    <a class="rail-item" href="review.html" data-icon="review" title="Review" aria-label="Review"><span>Review</span></a>
+    <a class="rail-item" href="endgame-extension.zip" download data-icon="download" title="Extension" aria-label="Extension"><span>Extension</span></a>
+    <button class="rail-item push" id="settingsBtn" data-icon="settings" title="Settings" aria-label="Settings"><span>Settings</span></button>
+  </nav>
 
   <main class="layout">
     <section class="board-area">
-      <div class="player-card" id="topCard">
-        <div class="avatar"></div>
-        <div class="player-meta">
-          <div class="player-name"></div>
-          <div class="player-sub"></div>
-        </div>
-        <div class="captures"></div>
-        <div class="thinking" aria-hidden="true"><i></i><i></i><i></i></div>
-      </div>
-
+      <div class="player" id="topCard"></div>
       <div class="board-row">
-        <div class="eval-bar" id="evalBar" title="Engine evaluation">
-          <div class="eval-fill" id="evalFill"></div>
-          <span class="eval-label" id="evalLabel">0.0</span>
-        </div>
+        <div class="eval-bar" id="evalBar" title="Engine evaluation"><div class="eval-fill"></div><span class="eval-label"></span></div>
         <div class="board-wrap">
-          <div class="board" id="board" data-theme="classic"></div>
-          <svg class="arrows" id="arrows" viewBox="0 0 8 8" preserveAspectRatio="none"></svg>
-          <div class="promo" id="promo" hidden></div>
+          <div id="board"></div>
           <div class="overlay" id="gameOver" hidden>
-            <div class="result-card">
+            <div class="result-card" role="dialog" aria-labelledby="resultTitle">
+              <button class="icon-btn close" id="resultClose" aria-label="Close">✕</button>
               <h2 id="resultTitle"></h2>
               <p id="resultReason"></p>
-              <div class="result-actions">
-                <button class="btn" id="reviewBtn">Review</button>
-                <button class="btn primary" id="rematchBtn">Rematch</button>
-              </div>
+              <button class="btn primary big" id="reviewBtn">Game review</button>
+              <div class="pair"><button class="btn" id="rematchBtn">Rematch</button><button class="btn" id="overNewBtn">New game</button></div>
             </div>
           </div>
         </div>
       </div>
-
-      <div class="player-card" id="bottomCard">
-        <div class="avatar"></div>
-        <div class="player-meta">
-          <div class="player-name"></div>
-          <div class="player-sub"></div>
-        </div>
-        <div class="captures"></div>
-        <div class="thinking" aria-hidden="true"><i></i><i></i><i></i></div>
-      </div>
+      <div class="player" id="bottomCard"></div>
     </section>
 
     <aside class="panel">
-      <div class="status" id="status">
-        <span class="status-dot"></span>
-        <span id="statusText">Loading engine…</span>
-      </div>
+      <!-- New game -->
+      <form class="pane" id="setupPane">
+        <header class="pane-head"><h1>Play the engine</h1></header>
+        <div class="pane-body">
+          <div class="levels" id="levels" role="radiogroup" aria-label="Level"></div>
+          <div class="field-label">I play as</div>
+          <div class="colors" role="radiogroup" aria-label="Colour">
+            <label title="White"><input type="radio" name="color" value="w" checked><span id="pickW"></span></label>
+            <label title="Random"><input type="radio" name="color" value="random"><span id="pickR"></span></label>
+            <label title="Black"><input type="radio" name="color" value="b"><span id="pickB"></span></label>
+          </div>
+          <details class="fen">
+            <summary>Start from a position</summary>
+            <input type="text" id="fenInput" placeholder="Paste a FEN" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="FEN">
+            <div class="error" id="fenError"></div>
+          </details>
+        </div>
+        <footer class="pane-foot"><button class="btn primary big" type="submit">Play</button></footer>
+      </form>
 
-      <div class="engine-line" id="engineLine"></div>
-
-      <div class="moves" id="moves">
-        <div class="moves-empty">No moves yet.</div>
-      </div>
-
-      <div class="nav">
-        <button class="icon-btn" id="navFirst" title="First move (Home)" aria-label="First move">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18l-6-6 6-6M7 6v12"/></svg>
-        </button>
-        <button class="icon-btn" id="navPrev" title="Previous move (←)" aria-label="Previous move">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <button class="icon-btn" id="navNext" title="Next move (→)" aria-label="Next move">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-        <button class="icon-btn" id="navLast" title="Latest move (End)" aria-label="Latest move">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18l6-6-6-6M17 6v12"/></svg>
-        </button>
-      </div>
-
-      <div class="actions">
-        <button class="btn" id="hintBtn" title="Ask the engine for a hint (H)">Hint</button>
-        <button class="btn" id="undoBtn" title="Take back your last move (U)">Take back</button>
-        <button class="btn" id="flipBtn" title="Flip the board (F)">Flip</button>
-        <button class="btn" id="drawBtn" title="Offer a draw">Offer draw</button>
-        <button class="btn" id="resignBtn" title="Resign the game">Resign</button>
-        <button class="btn primary" id="newGameBtn">New game</button>
-      </div>
-
-      <div class="export">
-        <button class="link-btn" id="copyPgnBtn">Copy PGN</button>
-        <button class="link-btn" id="copyFenBtn">Copy FEN</button>
+      <!-- Game and analysis -->
+      <div class="pane" id="gamePane" hidden>
+        <header class="pane-head" id="status"><span class="status-dot"></span><h1 id="statusText">Loading engine…</h1>
+          <label class="engine-switch" id="engineSwitch" title="Engine on or off"><input type="checkbox" class="switch" id="engineOn" checked></label></header>
+        <div class="lines" id="lines"></div>
+        <div class="opening" id="opening"></div>
+        <div class="moves" id="moves"></div>
+        <div class="navs">
+          <button class="icon-btn" id="first" data-icon="first" title="First move (Home)" aria-label="First move"></button>
+          <button class="icon-btn" id="prev" data-icon="prev" title="Previous move (←)" aria-label="Previous move"></button>
+          <button class="icon-btn" id="next" data-icon="next" title="Next move (→)" aria-label="Next move"></button>
+          <button class="icon-btn" id="last" data-icon="last" title="Latest move (End)" aria-label="Latest move"></button>
+        </div>
+        <div class="tools" id="tools">
+          <button class="tool" id="newBtn" data-icon="plus" title="New game (N)"><span>New</span></button>
+          <button class="tool play-only" id="hintBtn" data-icon="hint" title="Hint (H)"><span>Hint</span></button>
+          <button class="tool" id="undoBtn" data-icon="undo" title="Take back (U)"><span>Undo</span></button>
+          <button class="tool play-only" id="drawBtn" data-icon="draw" title="Offer a draw"><span>Draw</span></button>
+          <button class="tool play-only" id="resignBtn" data-icon="flag" title="Resign"><span>Resign</span></button>
+          <button class="tool analysis-only" id="loadBtn" data-icon="download" title="Load a FEN or PGN"><span>Load</span></button>
+          <button class="tool analysis-only" id="playHereBtn" data-icon="play" title="Play this position against the engine"><span>Play it</span></button>
+          <button class="tool" id="flipBtn" data-icon="flip" title="Flip the board (F)"><span>Flip</span></button>
+        </div>
+        <footer class="export"><button class="link-btn" id="copyPgn">Copy PGN</button><button class="link-btn" id="copyFen">Copy FEN</button><button class="link-btn play-only" id="toAnalysis">Analyse this position</button></footer>
       </div>
     </aside>
   </main>
 
-  <dialog class="modal" id="newGameDialog">
-    <form method="dialog" id="newGameForm">
-      <h2>New game</h2>
-
-      <div class="field">
-        <div class="field-label">Play as</div>
-        <div class="color-pick" role="radiogroup">
-          <label><input type="radio" name="color" value="w" checked><span class="color-opt" data-c="w"></span><em>White</em></label>
-          <label><input type="radio" name="color" value="random"><span class="color-opt" data-c="random"></span><em>Random</em></label>
-          <label><input type="radio" name="color" value="b"><span class="color-opt" data-c="b"></span><em>Black</em></label>
-        </div>
-      </div>
-
-      <div class="field">
-        <div class="field-label">Strength <span class="level-name" id="levelName"></span></div>
-        <div class="levels" id="levels" role="radiogroup"></div>
-        <div class="level-desc" id="levelDesc"></div>
-      </div>
-
-      <details class="field fen-field">
-        <summary>Start from a position (FEN)</summary>
-        <input type="text" id="fenInput" placeholder="Leave empty for the normal start position" spellcheck="false" autocomplete="off" autocapitalize="off">
-        <div class="fen-error" id="fenError"></div>
-      </details>
-
-      <div class="modal-actions">
-        <button class="btn" value="cancel" formnovalidate id="cancelNewGame">Cancel</button>
-        <button class="btn primary" value="start" id="startGameBtn">Play</button>
-      </div>
+  <dialog class="modal" id="loadDialog">
+    <form method="dialog">
+      <div class="modal-head"><h2>Load a position or game</h2></div>
+      <textarea id="loadText" rows="8" spellcheck="false" placeholder="Paste a FEN or a PGN" aria-label="FEN or PGN"></textarea>
+      <div class="error" id="loadError"></div>
+      <div class="modal-actions"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok">Load</button></div>
     </form>
   </dialog>
-
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
   <script type="module" src="app.js"></script>
 </body>
 </html>

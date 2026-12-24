@@ -35,6 +35,10 @@ EMSCRIPTEN_KEEPALIVE void eg_new_game() {
     if (g_engine) g_engine->new_game();
 }
 
+EMSCRIPTEN_KEEPALIVE void eg_set_multipv(int lines) {
+    if (g_engine) g_engine->multipv = lines < 1 ? 1 : lines;
+}
+
 // moves: space-separated UCI moves played from `fen`. exclude: a root move to
 // leave out ("" for none), to find the best alternative. Returns "" on bad input
 // or when no other move is left.
@@ -53,6 +57,7 @@ EMSCRIPTEN_KEEPALIVE const char* eg_search(const char* fen, const char* moves, i
     SearchLimits limits;
     if (exclude && *exclude && !(limits.exclude = pos.uci_to_move(exclude))) return g_result.c_str();
     limits.start_time = now_ms();
+    limits.multipv = g_engine->multipv;
     if (depth > 0) limits.depth = depth;
     if (movetime > 0) limits.movetime = movetime;
     if (!limits.depth && !limits.movetime) limits.movetime = 1000;

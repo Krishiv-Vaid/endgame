@@ -1,21 +1,24 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<link rel="stylesheet" href="review.css">
+  <meta charset="utf-8">
+  <title>Endgame</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="review.css">
 </head>
 <body class="popup">
-  <h1>Endgame Game Review</h1>
-  <p id="detected" class="muted">Checking this tab…</p>
-  <button id="review" class="btn primary" disabled>Review this game</button>
-  <button id="paste" class="btn">Paste a PGN</button>
-  <details id="accounts">
-    <summary>Your usernames</summary>
-    <label>Chess.com <input id="chesscom" autocomplete="off" spellcheck="false" placeholder="needed for Chess.com games"></label>
-    <label>Lichess <input id="lichess" autocomplete="off" spellcheck="false" placeholder="optional"></label>
-    <p class="muted small">Used to pick your side, and to find Chess.com games in your public archive of finished games.</p>
-  </details>
-  <p class="muted small">Finished games only. The extension never reads or changes the game page, and it won't review a game that's still in progress.</p>
+  <header class="pop-head"><img src="icon-128.png" alt="">Endgame review</header>
+  <main class="pop-body">
+    <p id="detected" class="found">Checking this tab…</p>
+    <button id="review" class="btn primary big" disabled>Review this game</button>
+    <button id="paste" class="btn">Paste a link or PGN</button>
+    <details id="accounts">
+      <summary>Your usernames</summary>
+      <label>Chess.com <input class="text-input" id="chesscom" autocomplete="off" spellcheck="false" placeholder="Needed for Chess.com games"></label>
+      <label>Lichess <input class="text-input" id="lichess" autocomplete="off" spellcheck="false" placeholder="Optional"></label>
+    </details>
+    <small>Finished games only. The extension never reads or changes the game page.</small>
+  </main>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

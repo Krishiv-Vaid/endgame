@@ -1,10 +1,10 @@
-// Builds extension/src/book.js, the opening book, from the Lichess opening
+// Builds gui/static/book.js, the opening book, from the Lichess opening
 // list (github.com/lichess-org/chess-openings, CC0).
 //   node extension/tools/build-book.mjs <folder with a.tsv ... e.tsv>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Game } from '../../gui/static/chess.js';
-import { bookKey } from '../src/book-key.js';
+import { bookKey } from '../../gui/static/book-key.js';
 
 const dir = process.argv[2];
 if (!dir) { console.error('usage: node extension/tools/build-book.mjs <folder with a.tsv ... e.tsv>'); process.exit(1); }
@@ -54,5 +54,5 @@ export function bookLookup(pos) {
   return BOOK.has(k) ? BOOK.get(k) : undefined;
 }
 `;
-writeFileSync(fileURLToPath(new URL('../src/book.js', import.meta.url)), out);
+writeFileSync(fileURLToPath(new URL('../../gui/static/book.js', import.meta.url)), out);
 console.log(`${lines} lines, ${keys.size} positions, ${names.length} names, ${out.length} bytes`);

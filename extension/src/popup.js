@@ -21,9 +21,10 @@ const [tab] = await api.tabs.query({ active: true, currentWindow: true });
 const found = tab?.url ? gameFromUrl(tab.url) : null;
 if (found) {
   $('detected').textContent = `${SITE_NAMES[found.site]} game found on this tab.`;
+  $('detected').classList.add('yes');
   $('review').disabled = false;
   $('review').addEventListener('click', () => openReview({ src: found.site, id: found.id }));
 } else {
-  $('detected').textContent = 'Open a finished game on Lichess or Chess.com, or paste a PGN.';
+  $('detected').textContent = 'Open a finished game on Lichess or Chess.com, or paste one.';
 }
 $('paste').addEventListener('click', () => openReview({ src: 'pgn' }));

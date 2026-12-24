@@ -6,17 +6,19 @@ A UCI chess engine written from scratch in C++20, with a selective multithreaded
 
 ## Play in your browser
 
-**[krishiv-vaid.github.io/endgame](https://krishiv-vaid.github.io/endgame/)**: open the link on a computer or phone and play. Nothing to install. The page's **Review extension** button downloads the browser extension (below). On a phone, "Add to Home Screen" makes it open like an app.
+**[krishiv-vaid.github.io/endgame](https://krishiv-vaid.github.io/endgame/)**: open the link on a computer or phone and play. Nothing to install. The **Extension** link downloads the browser extension (below). On a phone, "Add to Home Screen" makes it open like an app.
 
 The engine runs inside the page: the same C++ search, compiled to WebAssembly (`gui/wasm/build.sh`) and run in a Web Worker. The Pages workflow rebuilds and republishes it on every push to `main`.
 
-- Play White, Black or a random colour at one of eight levels, from Beginner (one ply, with deliberate mistakes) to Maximum (three seconds per move at full strength). You can also start from any FEN.
-- Tap or drag to move; legal moves are marked, with a promotion picker and check / last-move highlights.
-- Move list with review, captured material, an optional evaluation bar with the engine's line, hint, take back, flip, draw offer, resign, PGN / FEN export.
-- Checkmate, stalemate, repetition, the fifty-move rule and insufficient material are detected. A game in progress survives a reload.
-- Settings: four board themes, evaluation bar on/off, legal-move markers on/off. The board is silent.
+- **Play** White, Black or a random colour at one of eight levels, from Beginner (deliberate mistakes) to Maximum (three seconds per move at full strength), from the start or from any FEN. Hint, take back, draw offer, resign, PGN / FEN export. A game in progress survives a reload.
+- **Analysis**: move both sides freely or load a FEN / PGN. The engine shows its three best lines live, and you can play any position against it.
+- **Review**: every move of a finished game labelled, with accuracy, an evaluation graph and the key moments. It is the same page as the extension's (below).
+- **Settings**: legal moves for the selected piece, for all pieces at once, or off; eight boards; four piece sets; coordinates, animation speed, sounds, last-move highlight, evaluation bar, automatic queen, resign confirmation.
+- Tap or drag to move. Right-click and drag draws arrows, right-click circles a square (`Shift` red, `Alt` blue).
 
-Keyboard: `←` `→` step through moves, `Home` / `End`, `F` flip, `H` hint, `U` take back, `N` new game.
+Keyboard: `←` `→` step through moves, `Home` / `End`, `F` flip, `H` hint, `U` take back, `N` new game, `K` next key moment in a review.
+
+The piece artwork, icons and sounds were made for this project.
 
 **Running it locally.** `gui/play.sh` builds the native engine on first run and serves the board at `http://localhost:8080` (`python3 gui/server.py` if it is already built; `--engine`, `--port`, `--hash`). Without the WebAssembly build, the page uses the native engine through that server; after `gui/wasm/build.sh` (needs Emscripten) it uses WebAssembly, and any static file server for `gui/static` works.
 
@@ -24,22 +26,22 @@ The page itself only checks the rules (`gui/static/chess.js`, tested against the
 
 ## Review your games (browser extension)
 
-A Chrome / Edge / Firefox extension that reviews your **finished** Lichess and Chess.com games with Endgame at full strength (level 8, Maximum: 3 seconds per position). It labels every move for both players the way Chess.com's Game Review does, gives each player an accuracy score, shows an evaluation bar, and draws the best move wherever you went wrong.
+A Chrome / Edge / Firefox extension that reviews your **finished** Lichess and Chess.com games with Endgame at full strength: 0.3, 1 or 3 seconds per position (Fast, Standard, Deep). It labels every move for both players the way Chess.com's Game Review does, gives each player an accuracy score, shows an evaluation bar and graph, and draws the best move wherever you went wrong.
 
 | Label | Meaning |
 |---|---|
 | Brilliant `!!` | A good sacrifice: the engine's line gives up at least a minor piece or the exchange, you weren't already completely winning, and you aren't worse afterwards |
 | Great `!` | The engine's move, and every other move would have lost at least 20% of your winning chance (plain recaptures don't count) |
-| Best `★` | The move level 8 would have played |
+| Best `★` | The move the engine would have played |
 | Excellent `✓` / Good `○` | A different move that loses less than 2% / 5% of your winning chance |
 | Inaccuracy `?!` / Mistake `?` / Blunder `??` | Loses 5–10% / 10–20% / 20% or more |
 | Miss `✕` | Your opponent's last move gave you a chance worth 10% or more, and your move gave it back |
-| Book | An opening move: every position so far is in the opening book |
+| Book | An opening move: every position so far is in the opening book, and it doesn't lose 10% or more |
 | Forced `□` | The only legal move |
 
-Winning chance uses the same win-probability curve as Lichess, and accuracy uses Lichess's accuracy formula (book moves are left out). The opening book is every position in the [Lichess opening list](https://github.com/lichess-org/chess-openings) (CC0): about 8,000 positions under 3,200 opening names, matched by position, so transpositions count. The page names the opening, and stepping through moves plays a soft wooden click (switch it off under the board). `node extension/tools/build-book.mjs <folder>` rebuilds `extension/src/book.js` from that list's `a.tsv` – `e.tsv`. To find "Great" moves, the engine also searches each position once more with its best move left out (`SearchLimits::exclude`), for a second. A 40-move game takes about four to five minutes to analyse. The result is saved, so opening the game again is instant.
+Winning chance uses the same win-probability curve as Lichess, and accuracy uses Lichess's accuracy formula (book moves are left out). The opening book is every position in the [Lichess opening list](https://github.com/lichess-org/chess-openings) (CC0): about 8,000 positions under 3,200 opening names, matched by position, so transpositions count. The page names the opening, and stepping through moves plays a soft wooden click (switch it off in the settings). `node extension/tools/build-book.mjs <folder>` rebuilds `gui/static/book.js` from that list's `a.tsv` – `e.tsv`. To find "Great" moves, the engine also searches each position once more with its best move left out (`SearchLimits::exclude`). A 40-move game takes about half a minute on Fast and four to five minutes on Deep. The result is saved, so opening the game again is instant.
 
-**How strong is level 8?** It hasn't been measured. An earlier build measured 2045 ± 26 on the CCRL Blitz scale at 10 seconds + 0.1 seconds per game. Since then, 1.0 has gained about 225 Elo in self-play tests, which usually overstates the gain against other engines. Level 8 also thinks for much longer, 3 seconds per position, but runs as WebAssembly, which is slower than the native build. A rough estimate is **about 2350 on the CCRL scale (likely 2200–2500)**. CCRL is a scale for engines and doesn't convert directly to Chess.com or Lichess ratings.
+**How strong is it?** See [Strength](#strength). The browser version is the same engine but slower than the native build, and hasn't been rated on its own.
 
 **Install.** Download [endgame-extension.zip](https://krishiv-vaid.github.io/endgame/endgame-extension.zip) and unzip it.
 - Chrome / Edge: open `chrome://extensions`, turn on Developer mode, click *Load unpacked* and pick the unzipped folder.

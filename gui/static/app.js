@@ -1,209 +1,158 @@
-import { Game, Position, START_FEN, fileOf, rankOf, sqName, moveToUci } from './chess.js';
-import { pieceSvg } from './pieces.js';
+// Play and analysis page.
+import { Game, Position, START_FEN, moveToUci } from './chess.js';
+import { Board } from './board.js';
 import * as engine from './engine.js';
 import { LEVELS } from './levels.js';
-
-// ---------------------------------------------------------------------------
-// Configuration
-// ---------------------------------------------------------------------------
+import { parsePgn, replay } from './games.js';
+import { pieceImg, pieceUrl } from './pieces.js';
+import { settings, onSettings, openSettings } from './settings.js';
+import {
+  $, captures, copy, drawEvalBar, escapeHtml, formatCp, moveSound, openingsOf, paintIcons, pvToSan, toast, whiteScore,
+} from './ui.js';
 
 const HINT_MS = 800;
 const MIN_BOT_DELAY_MS = 450;
+const ANALYSIS_MS = 12000; // the engine rests after this long on one position
+const ANALYSIS_LINES = 3;
 const STORE_KEY = 'endgame.gui.v1';
-const PIECE_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-
-// ---------------------------------------------------------------------------
-// State
-// ---------------------------------------------------------------------------
 
 const state = {
-  game: new Game(),
+  mode: 'setup', // 'setup' | 'play' | 'analysis'
+  play: { game: new Game(), view: 0, flipped: false },
+  analysis: { game: new Game(), view: 0, flipped: false },
+  started: false, // there is a game to go back to
   player: 'w',
   level: 4,
   outcome: null, // { result, reason } when the game ended by resignation or agreement
-  viewPly: 0, // which position is on screen
-  flipped: false,
-  selected: -1,
   thinking: false,
-  searchToken: 0,
-  hintToken: 0,
-  hint: null, // { from, to }
-  evals: [], // evals[ply] = { score, depth, pv, fromSide } after the engine searched
-  engineName: 'Endgame',
+  hint: null, // null | 'pending' | { from, to }
+  token: 0, // changes whenever a running play search or hint becomes void
+  evals: new Map(), // FEN -> { score, depth, pv, turn }
   engineReady: false,
-  theme: 'classic',
-  showEval: true,
-  showLegal: true,
-  lastAnimatedPly: -1,
+  engineOn: true,
+  lines: [], // analysis lines of the position on screen
+  analysing: '', // key of the position being analysed
 };
 
-const $ = (id) => document.getElementById(id);
-const boardEl = $('board');
+const cur = () => (state.mode === 'analysis' ? state.analysis : state.play);
+const viewed = () => cur().game.positions[cur().view];
+const atLive = () => cur().view === cur().game.moves.length;
+const lvl = () => LEVELS[state.level - 1];
+const other = (c) => (c === 'w' ? 'b' : 'w');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const board = new Board($('board'), {
+  onMove: (move, dragged) => (state.mode === 'analysis' ? analysisMove(move, dragged) : makeMove(move, dragged)),
+  onIdleClick: () => { if (state.mode === 'play' && !atLive()) goTo(cur().game.moves.length); },
+});
 
 // ---------------------------------------------------------------------------
 // Persistence
 // ---------------------------------------------------------------------------
 
 function save() {
-  const g = state.game;
-  localStorage.setItem(STORE_KEY, JSON.stringify({
-    startFen: g.startFen,
-    moves: g.moves.map((m) => m.uci),
-    player: state.player,
-    level: state.level,
-    outcome: state.outcome,
-    flipped: state.flipped,
-    theme: state.theme,
-    showEval: state.showEval,
-    showLegal: state.showLegal,
-  }));
+  const pack = (s) => ({ startFen: s.game.startFen, moves: s.game.moves.map((m) => m.uci), flipped: s.flipped });
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      ...pack(state.play), started: state.started, player: state.player, level: state.level, outcome: state.outcome,
+      analysis: pack(state.analysis),
+    }));
+  } catch { /* storage full or blocked: the game just won't survive a reload */ }
 }
 
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (!s) return false;
-    state.theme = ['classic', 'green', 'slate', 'sand'].includes(s.theme) ? s.theme : 'classic';
-    state.showEval = s.showEval !== false;
-    state.showLegal = s.showLegal !== false;
-    state.level = s.level || 4;
-    if (!s.startFen) return false;
-    const g = new Game(s.startFen);
-    for (const uci of s.moves || []) if (!g.play(uci)) break;
-    state.game = g;
+    if (!s) return;
+    const unpack = (into, from) => {
+      if (!from?.startFen) return;
+      into.game = new Game(from.startFen);
+      for (const uci of from.moves || []) if (!into.game.play(uci)) break;
+      into.view = into.game.moves.length;
+      into.flipped = !!from.flipped;
+    };
+    if (LEVELS[s.level - 1]) state.level = s.level;
     state.player = s.player === 'b' ? 'b' : 'w';
+    unpack(state.play, s);
+    unpack(state.analysis, s.analysis);
     state.outcome = s.outcome || null;
-    state.flipped = !!s.flipped;
-    state.viewPly = g.moves.length;
-    state.lastAnimatedPly = g.moves.length;
-    return true;
-  } catch {
-    return false;
-  }
+    state.started = s.started ?? !!s.startFen;
+  } catch { /* unreadable: start fresh */ }
 }
 
 // ---------------------------------------------------------------------------
-// Engine API
+// Playing
 // ---------------------------------------------------------------------------
 
-const engineMoves = () => state.game.moves.map((m) => m.uci);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function result() {
+  if (state.mode === 'play' && state.outcome) return state.outcome;
+  const st = cur().game.status();
+  return st.over ? { result: st.result, reason: st.reason } : null;
+}
+const isOver = () => !!result();
 
-function stopSearch() {
-  if (state.thinking || state.hint === 'pending') engine.stop();
-  state.searchToken++;
-  state.hintToken++;
+function stopThinking() {
+  state.token++;
+  if (state.thinking || state.hint === 'pending' || state.analysing) engine.stop();
   state.thinking = false;
-  if (state.hint === 'pending') state.hint = null;
+  state.hint = null;
+  state.analysing = '';
 }
+
+function remember(pos, res) {
+  if (res.score) state.evals.set(pos.fen(), { score: res.score, depth: res.depth, pv: res.pv || [], turn: pos.turn });
+}
+
+const engineFailed = (e) => toast(`Engine error: ${e.message}`, 5000);
 
 async function engineTurn() {
-  const g = state.game;
-  if (!state.engineReady || isOver() || g.pos.turn === state.player) return;
-  const token = ++state.searchToken;
-  const lvl = LEVELS[state.level - 1];
+  const g = state.play.game;
+  if (state.mode !== 'play' || !state.engineReady || isOver() || g.pos.turn === state.player || state.thinking) return;
+  const token = ++state.token;
   const started = performance.now();
   state.thinking = true;
   render();
-
   let res;
   try {
-    res = await engine.search({
-      fen: g.startFen, moves: engineMoves(), depth: lvl.depth || 0, movetime: lvl.movetime || 0,
-    });
+    res = await engine.search({ fen: g.startFen, moves: g.moves.map((m) => m.uci), depth: lvl().depth || 0, movetime: lvl().movetime || 0 });
   } catch (e) {
-    if (token !== state.searchToken) return;
+    if (token !== state.token) return;
     state.thinking = false;
     render();
-    toast(`Engine error: ${e.message}`, 5000);
+    engineFailed(e);
     return;
   }
-  const elapsed = performance.now() - started;
-  if (elapsed < MIN_BOT_DELAY_MS) await sleep(MIN_BOT_DELAY_MS - elapsed);
-  if (token !== state.searchToken) return;
-
-  let uci = res.bestmove;
+  await sleep(Math.max(0, MIN_BOT_DELAY_MS - (performance.now() - started)));
+  if (token !== state.token) return;
   const legal = g.pos.legalMoves();
-  if (lvl.random && Math.random() < lvl.random) {
-    uci = moveToUci(legal[Math.floor(Math.random() * legal.length)]);
-  }
+  let uci = res.bestmove;
+  if (lvl().random && Math.random() < lvl().random) uci = moveToUci(legal[Math.floor(Math.random() * legal.length)]);
   if (!g.findMove(uci)) uci = moveToUci(legal[0]);
-
-  if (res.score) {
-    state.evals[g.moves.length] = { score: res.score, depth: res.depth, pv: res.pv || [], side: g.pos.turn };
-  }
+  remember(g.pos, res);
   state.thinking = false;
   makeMove(uci);
 }
 
-async function requestHint() {
-  const g = state.game;
-  if (!state.engineReady || isOver() || g.pos.turn !== state.player || state.thinking || !atLive()) return;
-  const token = ++state.hintToken;
-  state.hint = 'pending';
-  render();
-  try {
-    const res = await engine.search({ fen: g.startFen, moves: engineMoves(), movetime: HINT_MS });
-    if (token !== state.hintToken) return;
-    const m = g.findMove(res.bestmove);
-    state.hint = m ? { from: m.from, to: m.to } : null;
-    if (res.score) state.evals[g.moves.length] = { score: res.score, depth: res.depth, pv: res.pv || [], side: g.pos.turn };
-    if (m) toast(`Hint: ${g.pos.san(m)}`);
-  } catch (e) {
-    if (token !== state.hintToken) return;
-    state.hint = null;
-    toast(`Engine error: ${e.message}`, 4000);
-  }
-  render();
-}
-
-// ---------------------------------------------------------------------------
-// Game flow
-// ---------------------------------------------------------------------------
-
-const atLive = () => state.viewPly === state.game.moves.length;
-
-function isOver() {
-  return !!state.outcome || state.game.status().over;
-}
-
-function result() {
-  if (state.outcome) return state.outcome;
-  const st = state.game.status();
-  return st.over ? { result: st.result, reason: st.reason } : null;
-}
-
-function makeMove(move) {
-  const g = state.game;
-  const rec = g.play(move);
-  if (!rec) return false;
-  if (move.dragged) rec.dragged = true;
-  state.selected = -1;
+function makeMove(move, dragged = false) {
+  const s = state.play;
+  const rec = s.game.play(move);
+  if (!rec) return;
   state.hint = null;
-  state.hintToken++;
-  state.viewPly = g.moves.length;
+  s.view = s.game.moves.length;
+  moveSound(rec, s.game.pos);
   save();
-  render();
-  if (isOver()) {
-    showGameOver();
-  } else if (g.pos.turn !== state.player) {
-    engineTurn();
-  }
-  return true;
+  render(dragged ? rec.to : -1);
+  if (isOver()) showGameOver();
+  else engineTurn();
 }
 
-function newGame({ color, level, fen }) {
-  stopSearch();
+function newGame({ color, fen }) {
+  stopThinking();
   state.player = color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
-  state.level = level;
-  state.game = new Game(fen || START_FEN);
+  state.play = { game: new Game(fen || START_FEN), view: 0, flipped: state.player === 'b' };
   state.outcome = null;
-  state.evals = [];
-  state.flipped = state.player === 'b';
-  state.selected = -1;
-  state.hint = null;
-  state.viewPly = 0;
-  state.lastAnimatedPly = 0;
+  state.started = true;
+  state.mode = 'play';
   $('gameOver').hidden = true;
   engine.newGame();
   save();
@@ -211,745 +160,500 @@ function newGame({ color, level, fen }) {
   engineTurn();
 }
 
+const playerMoves = () => state.play.game.moves.filter((_, i) => state.play.game.positions[i].turn === state.player).length;
+
 function takeBack() {
-  const g = state.game;
-  const playerMoves = g.moves.filter((_, i) => g.positions[i].turn === state.player).length;
-  if (!playerMoves) return;
-  stopSearch();
+  const s = cur();
+  if (state.mode === 'analysis') {
+    if (!s.game.moves.length) return;
+    s.game.undo();
+    s.view = s.game.moves.length;
+    save();
+    render();
+    return;
+  }
+  if (!playerMoves()) return;
+  stopThinking();
   state.outcome = null;
   $('gameOver').hidden = true;
-  g.undo();
-  while (g.moves.length && g.pos.turn !== state.player) g.undo();
-  state.evals.length = Math.min(state.evals.length, g.moves.length + 1);
-  state.viewPly = g.moves.length;
-  state.lastAnimatedPly = g.moves.length;
-  state.selected = -1;
-  state.hint = null;
+  s.game.undo();
+  while (s.game.moves.length && s.game.pos.turn !== state.player) s.game.undo();
+  s.view = s.game.moves.length;
   save();
   render();
   engineTurn();
 }
 
-function resign() {
-  if (isOver()) return;
-  stopSearch();
-  state.outcome = { result: state.player === 'w' ? '0-1' : '1-0', reason: 'resignation' };
+function finish(outcome) {
+  stopThinking();
+  state.outcome = outcome;
   save();
   render();
   showGameOver();
 }
 
+let resignArmed = 0;
+function resign() {
+  if (state.mode !== 'play' || isOver()) return;
+  const label = $('resignBtn').querySelector('span');
+  const disarm = () => { clearTimeout(resignArmed); resignArmed = 0; label.textContent = 'Resign'; $('resignBtn').classList.remove('confirm'); };
+  if (settings.confirmResign && !resignArmed) {
+    label.textContent = 'Sure?';
+    $('resignBtn').classList.add('confirm');
+    resignArmed = setTimeout(disarm, 3000);
+    return;
+  }
+  disarm();
+  finish({ result: state.player === 'w' ? '0-1' : '1-0', reason: 'resignation' });
+}
+
+// The engine accepts when it doesn't think it is better and the game has gone on a while.
 function offerDraw() {
-  if (isOver()) return;
-  const g = state.game;
-  // The engine accepts when it does not think it is better and the game has gone on a while.
-  let last = null;
-  for (let i = state.evals.length - 1; i >= 0; i--) if (state.evals[i]) { last = state.evals[i]; break; }
-  const engineSide = state.player === 'w' ? 'b' : 'w';
-  const engineScore = last ? whiteCp(last) * (engineSide === 'w' ? 1 : -1) : 0;
-  if (g.moves.length >= 30 && engineScore <= 30) {
-    stopSearch();
-    state.outcome = { result: '1/2-1/2', reason: 'agreement' };
-    save();
-    render();
-    showGameOver();
-  } else {
-    toast(g.moves.length < 30 ? `${shortName()} declines: it's too early for a draw.` : `${shortName()} declines the draw.`);
+  if (state.mode !== 'play' || isOver()) return;
+  const n = state.play.game.moves.length;
+  const last = latestEval();
+  const score = last === null ? 0 : last.cp * (state.player === 'w' ? -1 : 1);
+  if (n < 30) toast("Endgame declines: it's too early for a draw.");
+  else if (score > 30) toast('Endgame declines the draw.');
+  else finish({ result: '1/2-1/2', reason: 'agreement' });
+}
+
+async function hint() {
+  const g = state.play.game;
+  if (!canMove() || state.hint === 'pending' || !state.engineReady) return;
+  const token = ++state.token;
+  state.hint = 'pending';
+  render();
+  try {
+    const res = await engine.search({ fen: g.startFen, moves: g.moves.map((m) => m.uci), movetime: HINT_MS });
+    if (token !== state.token) return;
+    const m = g.findMove(res.bestmove);
+    remember(g.pos, res);
+    state.hint = m ? { from: m.from, to: m.to } : null;
+  } catch (e) {
+    if (token !== state.token) return;
+    state.hint = null;
+    engineFailed(e);
+  }
+  render();
+}
+
+const canMove = () => state.mode === 'play' && atLive() && !isOver() && !state.thinking && state.play.game.pos.turn === state.player;
+
+// ---------------------------------------------------------------------------
+// Analysis
+// ---------------------------------------------------------------------------
+
+function analysisMove(move, dragged) {
+  const s = state.analysis;
+  const next = s.game.moves[s.view];
+  const same = next && next.from === move.from && next.to === move.to && (next.promo || null) === (move.promo || null);
+  if (!same) {
+    while (s.game.moves.length > s.view) s.game.undo();
+    if (!s.game.play(move)) return;
+  }
+  s.view++;
+  moveSound(s.game.moves[s.view - 1], s.game.positions[s.view]);
+  save();
+  render(dragged ? move.to : -1);
+}
+
+function openAnalysis(game = null, view = 0, flipped = false) {
+  stopThinking();
+  if (game) {
+    state.analysis = { game: new Game(game.startFen), view, flipped };
+    for (const m of game.moves) state.analysis.game.play(m.uci);
+  }
+  state.mode = 'analysis';
+  save();
+  render();
+}
+
+// Keeps the engine on the position on screen; called after every render.
+async function analyse() {
+  const s = state.analysis;
+  const pos = viewed();
+  if (state.mode !== 'analysis' || !state.engineOn || !state.engineReady || !pos.legalMoves().length) {
+    if (state.analysing) { state.analysing = ''; engine.stop(); }
+    if (state.mode === 'analysis') { state.lines = []; renderLines(); }
+    return;
+  }
+  const moves = s.game.moves.slice(0, s.view).map((m) => m.uci);
+  const key = `${s.game.startFen}|${moves.join(' ')}`;
+  if (key === state.analysing) return;
+  state.analysing = key;
+  state.lines = [];
+  renderLines();
+  try {
+    const res = await engine.search({ fen: s.game.startFen, moves, movetime: ANALYSIS_MS, multipv: ANALYSIS_LINES }, (info) => {
+      if (state.analysing !== key) return;
+      state.lines[info.multipv - 1] = info;
+      if (info.multipv === 1) remember(pos, info);
+      scheduleLines();
+    });
+    if (state.analysing !== key) return;
+    remember(pos, res);
+    if (!state.lines.length && res.score) state.lines = [res];
+    scheduleLines();
+  } catch (e) {
+    if (state.analysing === key) engineFailed(e);
   }
 }
 
-// ---------------------------------------------------------------------------
-// Evaluation helpers
-// ---------------------------------------------------------------------------
-
-// Centipawns from White's point of view; mates map to ±(10000 - distance).
-function whiteCp(e) {
-  const sign = e.side === 'w' ? 1 : -1;
-  const v = e.score.type === 'mate' ? (e.score.value > 0 ? 10000 - e.score.value : -10000 - e.score.value) : e.score.value;
-  return v * sign;
+let linesQueued = false;
+function scheduleLines() {
+  if (linesQueued) return;
+  linesQueued = true;
+  setTimeout(() => { linesQueued = false; if (state.mode === 'analysis') { renderBoard(); renderEval(); renderLines(); } }, 80);
 }
 
-function evalText(e) {
-  const sign = e.side === 'w' ? 1 : -1;
-  if (e.score.type === 'mate') {
-    const n = e.score.value * sign;
-    return n === 0 ? '#' : `${n > 0 ? '' : '-'}M${Math.abs(n)}`;
-  }
-  const cp = e.score.value * sign;
-  return `${cp > 0 ? '+' : ''}${(cp / 100).toFixed(1)}`;
+function loadText(text) {
+  const t = text.trim();
+  if (!t) throw new Error('Paste a FEN or a PGN first.');
+  if (/^\s*([pnbrqk1-8]+\/){7}/i.test(t)) { checkPosition(t); return new Game(t); }
+  const { tags, sans } = parsePgn(t);
+  if (!sans.length) throw new Error('No moves found.');
+  return replay(tags.FEN || START_FEN, sans);
 }
 
-function latestEval(upto) {
-  for (let i = Math.min(upto, state.evals.length - 1); i >= 0; i--) if (state.evals[i]) return { e: state.evals[i], ply: i };
-  return null;
+function checkPosition(fen) {
+  const p = new Position(fen);
+  if (p.board.filter((x) => x === 'K').length !== 1 || p.board.filter((x) => x === 'k').length !== 1) throw new Error('Each side needs one king.');
+  if (p.inCheck(other(p.turn))) throw new Error('The side not to move is in check.');
+  return p;
 }
 
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
 
-const shortName = () => {
-  const n = state.engineName.split(' ')[0] || 'Endgame';
-  return n[0].toUpperCase() + n.slice(1);
-};
-
-function displayIndexToSquare(i) {
-  const col = i % 8;
-  const row = Math.floor(i / 8);
-  return state.flipped ? row * 8 + (7 - col) : (7 - row) * 8 + col;
-}
-
-function squareToDisplay(sq) {
-  const f = fileOf(sq);
-  const r = rankOf(sq);
-  return state.flipped ? { col: 7 - f, row: r } : { col: f, row: 7 - r };
-}
-
-function canInteract() {
-  const g = state.game;
-  return atLive() && !isOver() && !state.thinking && g.pos.turn === state.player;
-}
-
-function render() {
-  const g = state.game;
-  const pos = g.positions[state.viewPly];
-  const lastMove = state.viewPly > 0 ? g.moves[state.viewPly - 1] : null;
-  const interactive = canInteract();
-  const targets = new Map();
-  if (interactive && state.selected >= 0 && state.showLegal) {
-    for (const m of pos.legalMoves()) if (m.from === state.selected) targets.set(m.to, m);
+// Latest known evaluation at or before the position on screen, White's view.
+function latestEval() {
+  const s = cur();
+  for (let i = s.view; i >= 0; i--) {
+    const e = state.evals.get(s.game.positions[i].fen());
+    if (e) return { ...e, cp: whiteScore(e.score, e.turn), ply: i };
+    if (state.mode === 'analysis') break;
   }
-  const checkSq = pos.inCheck() ? pos.kingSquare(pos.turn) : -1;
+  return null;
+}
 
-  boardEl.dataset.theme = state.theme;
-  const frag = document.createDocumentFragment();
-  for (let i = 0; i < 64; i++) {
-    const sq = displayIndexToSquare(i);
-    const el = document.createElement('div');
-    el.className = 'sq' + (((fileOf(sq) + rankOf(sq)) & 1) === 0 ? ' dark' : '');
-    el.dataset.sq = sq;
-    if (lastMove && (lastMove.from === sq || lastMove.to === sq)) el.classList.add('last');
-    if (sq === state.selected) el.classList.add('sel');
-    if (sq === checkSq) el.classList.add('check');
-    if (i % 8 === 0) el.insertAdjacentHTML('beforeend', `<span class="coord rank">${rankOf(sq) + 1}</span>`);
-    if (i >= 56) el.insertAdjacentHTML('beforeend', `<span class="coord file">${'abcdefgh'[fileOf(sq)]}</span>`);
-    const p = pos.board[sq];
-    if (p) {
-      const pe = document.createElement('div');
-      const mine = interactive && (p === p.toUpperCase() ? 'w' : 'b') === state.player;
-      pe.className = 'piece' + (mine ? ' mine' : '');
-      pe.innerHTML = pieceSvg(p);
-      el.appendChild(pe);
-    }
-    if (targets.has(sq)) {
-      el.insertAdjacentHTML('beforeend', targets.get(sq).captured ? '<span class="ring"></span>' : '<span class="dot"></span>');
-    }
-    frag.appendChild(el);
-  }
-  boardEl.replaceChildren(frag);
-
-  animateIfNeeded(lastMove);
-  renderArrows();
-  renderCards(pos);
+function render(noSlide = -1) {
+  document.body.dataset.mode = state.mode;
+  $('setupPane').hidden = state.mode !== 'setup';
+  $('gamePane').hidden = state.mode === 'setup';
+  $('navPlay').classList.toggle('active', state.mode !== 'analysis');
+  $('navAnalysis').classList.toggle('active', state.mode === 'analysis');
+  if (state.mode !== 'play' || !atLive()) $('gameOver').hidden = true;
+  renderBoard(noSlide);
+  renderCards();
   renderEval();
-  renderMoves();
-  renderStatus();
-  renderButtons();
-}
-
-function squareEl(sq) {
-  return boardEl.querySelector(`.sq[data-sq="${sq}"]`);
-}
-
-// Slide the piece that just moved from its origin square.
-function animateIfNeeded(lastMove) {
-  const ply = state.viewPly;
-  if (!lastMove || ply !== state.lastAnimatedPly + 1 || ply !== state.game.moves.length) {
-    state.lastAnimatedPly = state.game.moves.length === ply ? ply : state.lastAnimatedPly;
-    return;
+  if (state.mode === 'setup') renderSetup();
+  else {
+    renderStatus();
+    renderLines();
+    renderMoves();
+    renderButtons();
   }
-  state.lastAnimatedPly = ply;
-  if (lastMove.dragged) return;
-  const slide = (from, to) => {
-    const pe = squareEl(to)?.querySelector('.piece');
-    if (!pe) return;
-    const a = squareToDisplay(from);
-    const b = squareToDisplay(to);
-    const size = boardEl.clientWidth / 8;
-    pe.style.transform = `translate(${(a.col - b.col) * size}px, ${(a.row - b.row) * size}px)`;
-    pe.getBoundingClientRect();
-    pe.classList.add('moving');
-    requestAnimationFrame(() => { pe.style.transform = ''; });
-    pe.addEventListener('transitionend', () => pe.classList.remove('moving'), { once: true });
-  };
-  slide(lastMove.from, lastMove.to);
-  if (lastMove.flag === 'castle') {
-    const kside = lastMove.to > lastMove.from;
-    slide(kside ? lastMove.from + 3 : lastMove.from - 4, kside ? lastMove.from + 1 : lastMove.from - 1);
+  analyse();
+}
+
+function renderBoard(noSlide = -1) {
+  const s = cur();
+  const pos = viewed();
+  const last = s.view > 0 ? s.game.moves[s.view - 1] : null;
+  const interactive = state.mode === 'analysis' || canMove();
+  const arrows = [];
+  if (state.mode === 'play' && state.hint?.to >= 0 && atLive()) arrows.push({ ...state.hint, color: '#5fae57' });
+  if (state.mode === 'analysis' && state.lines[0]?.pv) {
+    const best = pos.legalMoves().find((m) => moveToUci(m) === state.lines[0].pv[0]);
+    if (best) arrows.push({ from: best.from, to: best.to, color: '#4b8fd6', opacity: 0.7 });
   }
+  board.update({
+    pos, last, arrows, flipped: s.flipped,
+    legal: interactive ? pos.legalMoves() : [],
+    side: interactive ? pos.turn : null,
+  }, { noSlide });
 }
 
-function renderArrows() {
-  const svg = $('arrows');
-  const h = state.hint;
-  if (!h || h === 'pending' || !atLive()) { svg.innerHTML = ''; return; }
-  const a = squareToDisplay(h.from);
-  const b = squareToDisplay(h.to);
-  const x1 = a.col + 0.5, y1 = a.row + 0.5, x2 = b.col + 0.5, y2 = b.row + 0.5;
-  const len = Math.hypot(x2 - x1, y2 - y1);
-  const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
-  const head = 0.32;
-  const ex = x2 - ux * head, ey = y2 - uy * head;
-  const px = -uy, py = ux;
-  svg.innerHTML = `
-    <g fill="rgba(98, 190, 120, .82)" stroke="none">
-      <path d="M${x1 + px * 0.08} ${y1 + py * 0.08} L${ex + px * 0.08} ${ey + py * 0.08} L${ex + px * 0.08} ${ey + py * 0.08}
-               L${ex + px * 0.22} ${ey + py * 0.22} L${x2} ${y2} L${ex - px * 0.22} ${ey - py * 0.22}
-               L${ex - px * 0.08} ${ey - py * 0.08} L${x1 - px * 0.08} ${y1 - py * 0.08} Z"/>
-    </g>`;
-}
-
-function countPieces(pos) {
-  const count = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
-  for (const p of pos.board) {
-    if (!p || p.toLowerCase() === 'k') continue;
-    count[p === p.toUpperCase() ? 'w' : 'b'][p.toLowerCase()]++;
-  }
-  return count;
-}
-
-// Captured pieces are counted against the game's own start position.
-function materialInfo(pos) {
-  const initial = countPieces(state.game.positions[0]);
-  const count = countPieces(pos);
-  let score = 0;
-  for (const c of ['w', 'b']) {
-    for (const t of ['p', 'n', 'b', 'r', 'q']) score += PIECE_VALUE[t] * count[c][t] * (c === 'w' ? 1 : -1);
-  }
-  // Pieces of colour c that are missing from the board, i.e. captured by the other side.
-  const missing = (c) => {
-    const out = [];
-    let extraPromoted = 0;
-    for (const t of ['q', 'r', 'b', 'n']) extraPromoted += Math.max(0, count[c][t] - initial[c][t]);
-    for (const t of ['q', 'r', 'b', 'n', 'p']) {
-      let n = Math.max(0, initial[c][t] - count[c][t]);
-      if (t === 'p') n = Math.max(0, n - extraPromoted);
-      for (let i = 0; i < n; i++) out.push(t);
-    }
-    return out;
-  };
-  return { score, capturedBy: { w: missing('b'), b: missing('w') } };
-}
-
-function renderCards(pos) {
-  const bottomColor = state.flipped ? 'b' : 'w';
-  const mat = materialInfo(pos);
-  const lvl = LEVELS[state.level - 1];
-  for (const [id, color] of [['bottomCard', bottomColor], ['topCard', bottomColor === 'w' ? 'b' : 'w']]) {
-    const card = $(id);
-    const isPlayer = color === state.player;
-    card.classList.toggle('bot', !isPlayer);
-    card.classList.toggle('is-thinking', !isPlayer && state.thinking);
-    card.classList.toggle('to-move', !isOver() && atLive() && state.game.pos.turn === color);
-    card.querySelector('.avatar').innerHTML = pieceSvg(color === 'w' ? 'K' : 'k');
-    card.querySelector('.player-name').textContent = isPlayer ? 'You' : shortName();
-    card.querySelector('.player-sub').textContent = isPlayer
-      ? (color === 'w' ? 'White' : 'Black')
-      : `${color === 'w' ? 'White' : 'Black'} · Level ${state.level} · ${lvl.name}`;
-    const caps = mat.capturedBy[color];
-    const enemy = color === 'w' ? (t) => t : (t) => t.toUpperCase();
-    let html = '';
-    let prev = null;
-    for (const t of caps) {
-      if (prev && prev !== t) html += '<span class="cap-gap"></span>';
-      html += `<span class="cap">${pieceSvg(enemy(t))}</span>`;
+function renderCards() {
+  const s = cur();
+  const caps = captures(s.game.positions[0], viewed());
+  const low = s.flipped ? 'b' : 'w';
+  for (const [id, color] of [['bottomCard', low], ['topCard', other(low)]]) {
+    const bot = state.mode !== 'analysis' && color !== state.player;
+    const name = state.mode === 'analysis' ? (color === 'w' ? 'White' : 'Black') : bot ? 'Endgame' : 'You';
+    const sub = bot ? `Level ${state.level} · ${lvl().name}` : '';
+    let taken = '', prev = '';
+    for (const t of caps[color]) {
+      taken += `<span class="cap${prev && prev !== t ? ' gap' : ''}${color === 'w' ? ' dark' : ''}">${pieceImg(color === 'w' ? t : t.toUpperCase(), settings.pieces)}</span>`;
       prev = t;
     }
-    const adv = mat.score * (color === 'w' ? 1 : -1);
-    if (adv > 0) html += `<span class="adv">+${adv}</span>`;
-    card.querySelector('.captures').innerHTML = html;
+    const lead = caps.lead * (color === 'w' ? 1 : -1);
+    $(id).innerHTML = `<div class="avatar ${bot ? 'bot' : ''}">${pieceImg(color === 'w' ? 'K' : 'k', settings.pieces)}</div>
+      <div class="player-text"><div class="player-name">${name}${sub ? ` <small>${sub}</small>` : ''}</div>
+      <div class="taken">${taken}${lead > 0 ? `<b>+${lead}</b>` : ''}</div></div>
+      ${bot && state.thinking ? '<div class="thinking" aria-label="Thinking"><i></i><i></i><i></i></div>' : ''}`;
+    $(id).classList.toggle('to-move', state.mode !== 'setup' && !isOver() && viewed().turn === color);
   }
 }
 
 function renderEval() {
-  document.body.classList.toggle('no-eval', !state.showEval);
-  const bar = $('evalBar');
-  const fill = $('evalFill');
-  const label = $('evalLabel');
-  const le = latestEval(state.viewPly);
-  bar.classList.toggle('flipped', state.flipped);
-  let cp = 0;
-  let text = '0.0';
-  const res = state.viewPly === state.game.moves.length ? result() : null;
-  if (res && res.reason === 'checkmate') {
-    cp = res.result === '1-0' ? 10000 : -10000;
-    text = res.result === '1-0' ? '1-0' : '0-1';
-  } else if (res && res.result === '1/2-1/2') {
-    text = '½';
-  } else if (le) {
-    cp = whiteCp(le.e);
-    text = evalText(le.e).replace('+', '');
-  }
-  // Map to 0..100 for White's share of the bar.
-  const white = Math.abs(cp) >= 9000 ? (cp > 0 ? 100 : 0) : 50 + 50 * (2 / (1 + Math.exp(-cp / 250)) - 1);
-  fill.style.height = `${white}%`;
-  // Put the label on the winning side's end of the bar.
-  const whiteAhead = cp >= 0;
-  const labelAtBottom = state.flipped ? !whiteAhead : whiteAhead;
-  label.textContent = text;
-  label.classList.toggle('top', !labelAtBottom);
-  label.style.color = whiteAhead ? '#333' : '#ddd';
-}
-
-function renderMoves() {
-  const g = state.game;
-  const box = $('moves');
-  if (!g.moves.length) {
-    box.innerHTML = '<div class="moves-empty">Moves will appear here.</div>';
-    return;
-  }
-  const first = g.positions[0];
-  let html = '';
-  let num = first.fullmove;
-  let i = 0;
-  if (first.turn === 'b') {
-    html += `<div class="move-row"><span class="move-no">${num}.</span><span class="mv empty">…</span>${mvBtn(0)}</div>`;
-    i = 1;
-    num++;
-  }
-  for (; i < g.moves.length; i += 2) {
-    html += `<div class="move-row"><span class="move-no">${num}.</span>${mvBtn(i)}${i + 1 < g.moves.length ? mvBtn(i + 1) : '<span></span>'}</div>`;
-    num++;
-  }
-  const res = result();
-  if (res) html += `<div class="result-row">${res.result.replace('1/2-1/2', '½–½')}</div>`;
-  box.innerHTML = html;
-  const cur = box.querySelector('.mv.current');
-  const horizontal = box.scrollWidth > box.clientWidth + 1 || getComputedStyle(box).display === 'flex';
-  if (cur && horizontal) box.scrollLeft = cur.offsetLeft - box.clientWidth / 2;
-  else if (cur) cur.scrollIntoView({ block: 'nearest' });
-  else if (atLive()) { box.scrollTop = box.scrollHeight; box.scrollLeft = box.scrollWidth; }
-
-  function mvBtn(idx) {
-    const cls = idx + 1 === state.viewPly ? ' current' : '';
-    return `<button class="mv${cls}" data-ply="${idx + 1}">${g.moves[idx].san}</button>`;
-  }
+  document.body.classList.toggle('no-eval', !settings.evalBar);
+  const res = atLive() ? result() : null;
+  if (res?.reason === 'checkmate') drawEvalBar($('evalBar'), res.result === '1-0' ? 1e5 : -1e5, cur().flipped, res.result);
+  else if (res?.result === '1/2-1/2') drawEvalBar($('evalBar'), 0, cur().flipped, '½');
+  else drawEvalBar($('evalBar'), latestEval()?.cp ?? null, cur().flipped);
 }
 
 function renderStatus() {
-  const st = $('status');
-  const text = $('statusText');
-  const g = state.game;
-  const res = result();
-  st.className = 'status';
-  if (res) {
-    st.classList.add('over');
-    text.textContent = describeResult(res).title;
-  } else if (!state.engineReady) {
-    st.classList.add('waiting');
-    text.textContent = 'Loading engine…';
-  } else if (!atLive()) {
-    st.classList.add('waiting');
-    text.textContent = `Reviewing move ${Math.ceil(state.viewPly / 2) || 0} — press → to return`;
-  } else if (state.thinking) {
-    st.classList.add('waiting');
-    text.textContent = `${shortName()} is thinking…`;
-  } else if (g.pos.turn === state.player) {
-    text.textContent = g.pos.inCheck() ? 'Your move — you are in check' : 'Your move';
-  } else {
-    st.classList.add('waiting');
-    text.textContent = `${shortName()} to move`;
-  }
-
-  const line = $('engineLine');
-  const le = latestEval(state.viewPly);
-  if (state.hint === 'pending') {
-    line.innerHTML = 'Looking for a hint…';
-  } else if (le && state.showEval) {
-    line.innerHTML = `<b>${evalText(le.e)}</b> · depth ${le.e.depth ?? '?'} · ${pvToSan(le.ply, le.e.pv)}`;
-  } else {
-    line.textContent = `${LEVELS[state.level - 1].name} · ${LEVELS[state.level - 1].desc}`;
-  }
+  const res = atLive() ? result() : null;
+  let text, cls = '';
+  if (state.mode === 'analysis') {
+    text = res ? { checkmate: 'Checkmate' }[res.reason] || `Draw: ${res.reason}` : 'Analysis';
+    cls = 'plain';
+  } else if (res) { text = describe(res).title; cls = 'over'; }
+  else if (!state.engineReady) { text = 'Loading engine…'; cls = 'busy'; }
+  else if (!atLive()) { text = `Looking back: move ${Math.ceil(cur().view / 2)}`; cls = 'busy'; }
+  else if (state.thinking) { text = 'Endgame is thinking…'; cls = 'busy'; }
+  else text = cur().game.pos.inCheck() ? 'Your move: you are in check' : 'Your move';
+  $('status').className = `pane-head ${cls}`;
+  $('statusText').textContent = text;
+  $('engineSwitch').hidden = state.mode !== 'analysis';
 }
 
-function pvToSan(ply, pv) {
-  const g = state.game;
-  if (!g.positions[ply]) return '';
-  const p = g.positions[ply].clone();
-  const out = [];
-  for (const uci of pv.slice(0, 8)) {
-    const m = p.legalMoves().find((x) => moveToUci(x) === uci);
-    if (!m) break;
-    out.push(p.san(m));
-    p.applyRaw(m);
+function renderLines() {
+  const box = $('lines');
+  const pos = viewed();
+  if (state.mode === 'analysis') {
+    if (!state.engineOn) { box.innerHTML = '<div class="line off">Engine is off</div>'; return; }
+    if (!pos.legalMoves().length) { box.innerHTML = ''; return; }
+    const want = Math.min(ANALYSIS_LINES, pos.legalMoves().length);
+    let html = '';
+    for (let i = 0; i < want; i++) {
+      const l = state.lines[i];
+      if (!l) { html += '<div class="line"><b class="score">…</b></div>'; continue; }
+      const cp = whiteScore(l.score, pos.turn);
+      html += `<div class="line"><b class="score ${cp >= 0 ? 'w' : 'b'}">${formatCp(cp)}</b><span>${pvToSan(pos, l.pv, 12)}</span></div>`;
+    }
+    const d = state.lines[0];
+    box.innerHTML = html + `<div class="line-info">${d ? `Depth ${d.depth}${d.nps ? ` · ${(d.nps / 1e6).toFixed(1)} M positions/s` : ''}` : 'Starting…'}</div>`;
+    return;
   }
-  return out.join(' ');
+  const e = settings.engineLine ? latestEval() : null;
+  if (state.hint === 'pending') box.innerHTML = '<div class="line off">Looking for a hint…</div>';
+  else if (e) {
+    box.innerHTML = `<div class="line"><b class="score ${e.cp >= 0 ? 'w' : 'b'}">${formatCp(e.cp)}</b><span>${pvToSan(cur().game.positions[e.ply], e.pv, 8)}</span></div>`;
+  } else box.innerHTML = '';
+}
+
+function renderMoves() {
+  const s = cur();
+  const g = s.game;
+  $('opening').textContent = openingsOf(g).openings[s.view] || '';
+  const box = $('moves');
+  if (!g.moves.length) {
+    box.innerHTML = `<p class="empty">${state.mode === 'analysis' ? 'Move the pieces for either side, or load a game.' : 'Moves will appear here.'}</p>`;
+    return;
+  }
+  const first = g.positions[0];
+  const offset = first.turn === 'b' ? 1 : 0;
+  const cell = (i) => (g.moves[i] ? `<button class="mv${i + 1 === s.view ? ' current' : ''}" data-ply="${i + 1}">${g.moves[i].san}</button>` : '<span></span>');
+  let html = '';
+  for (let row = 0; row * 2 - offset < g.moves.length; row++) {
+    const i = row * 2 - offset;
+    html += `<div class="move-row"><span class="num">${first.fullmove + row}.</span>${i < 0 ? '<span class="mv dots">…</span>' : cell(i)}${cell(i + 1)}</div>`;
+  }
+  const res = result();
+  if (res) html += `<div class="move-result">${res.result.replace('1/2-1/2', '½–½')}</div>`;
+  box.innerHTML = html;
+  scrollToCurrent(box);
+}
+
+// Scrolls only the list, never the page.
+function scrollToCurrent(box) {
+  const c = box.querySelector('.current');
+  if (!c) { box.scrollTop = box.scrollLeft = 0; return; }
+  const a = c.getBoundingClientRect(), b = box.getBoundingClientRect();
+  box.scrollTop += Math.min(0, a.top - b.top - 30) + Math.max(0, a.bottom - b.bottom + 30);
+  box.scrollLeft += a.left - b.left - b.width / 2;
 }
 
 function renderButtons() {
-  const g = state.game;
+  const n = cur().game.moves.length;
   const over = isOver();
-  const playerMoves = g.moves.filter((_, i) => g.positions[i].turn === state.player).length;
-  $('hintBtn').disabled = !state.engineReady || !canInteract() || state.hint === 'pending';
-  $('undoBtn').disabled = !playerMoves;
-  $('drawBtn').disabled = over || !g.moves.length;
-  $('resignBtn').disabled = over || !g.moves.length;
-  $('navFirst').disabled = $('navPrev').disabled = state.viewPly === 0;
-  $('navNext').disabled = $('navLast').disabled = atLive();
-  $('evalToggle').checked = state.showEval;
-  $('legalToggle').checked = state.showLegal;
-  document.querySelectorAll('#themeSwatches button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === state.theme)));
+  $('hintBtn').disabled = !state.engineReady || !canMove() || state.hint === 'pending';
+  $('undoBtn').disabled = state.mode === 'analysis' ? !n : !playerMoves();
+  $('drawBtn').disabled = $('resignBtn').disabled = over || !n;
+  $('playHereBtn').disabled = !viewed().legalMoves().length;
+  $('first').disabled = $('prev').disabled = cur().view === 0;
+  $('next').disabled = $('last').disabled = atLive();
 }
 
-function describeResult(res) {
-  const playerWon = (res.result === '1-0' && state.player === 'w') || (res.result === '0-1' && state.player === 'b');
-  const draw = res.result === '1/2-1/2';
-  let title;
-  if (draw) title = 'Draw';
-  else if (res.reason === 'resignation') title = 'You resigned';
-  else title = playerWon ? 'You won' : `${shortName()} wins`;
-  const reasons = {
-    checkmate: playerWon ? 'by checkmate. Well played.' : 'by checkmate.',
-    resignation: `${shortName()} wins by resignation.`,
-    stalemate: 'by stalemate.',
-    'insufficient material': 'by insufficient material.',
-    'fifty-move rule': 'by the fifty-move rule.',
-    'threefold repetition': 'by threefold repetition.',
-    agreement: 'by agreement.',
-  };
-  let reason = reasons[res.reason] || '';
-  if (res.reason !== 'resignation') reason = (draw ? 'Draw ' : playerWon ? 'You won ' : `${shortName()} won `) + reason;
-  return { title, reason, playerWon, draw };
+function describe(res) {
+  const winner = res.result === '1-0' ? 'w' : res.result === '0-1' ? 'b' : null;
+  if (!winner) return { title: 'Draw', reason: `By ${res.reason}` };
+  return { title: winner === state.player ? 'You won!' : 'Endgame won', reason: `By ${res.reason}` };
 }
 
 function showGameOver() {
-  const res = result();
-  if (!res) return;
-  const d = describeResult(res);
+  const d = describe(result());
   $('resultTitle').textContent = d.title;
   $('resultReason').textContent = d.reason;
   $('gameOver').hidden = false;
 }
 
-// ---------------------------------------------------------------------------
-// Board input: click-to-move and drag-and-drop
-// ---------------------------------------------------------------------------
-
-let drag = null; // { from, ghost, startX, startY, moved, el }
-
-function squareAtPoint(x, y) {
-  const r = boardEl.getBoundingClientRect();
-  if (x < r.left || y < r.top || x >= r.right || y >= r.bottom) return -1;
-  const col = Math.floor(((x - r.left) / r.width) * 8);
-  const row = Math.floor(((y - r.top) / r.height) * 8);
-  return displayIndexToSquare(row * 8 + col);
+function renderSetup() {
+  $('levels').innerHTML = LEVELS.map((l, i) => `<button type="button" class="level" role="radio" data-level="${i + 1}" aria-checked="${i + 1 === state.level}">
+    <span class="level-no">${i + 1}</span><span class="level-text"><b>${l.name}</b><small>${l.desc}</small></span></button>`).join('');
+  $('pickW').innerHTML = pieceImg('K', settings.pieces);
+  $('pickB').innerHTML = pieceImg('k', settings.pieces);
+  $('pickR').innerHTML = `<i style="background-image:url('${pieceUrl('K', settings.pieces)}')"></i><i style="background-image:url('${pieceUrl('k', settings.pieces)}')"></i>`;
 }
-
-function isOwnPiece(sq) {
-  const p = state.game.pos.board[sq];
-  return p && (p === p.toUpperCase() ? 'w' : 'b') === state.player;
-}
-
-function targetsFrom(from) {
-  return state.game.pos.legalMoves().filter((m) => m.from === from);
-}
-
-function tryMove(from, to, dragged = false) {
-  const moves = targetsFrom(from).filter((m) => m.to === to);
-  if (!moves.length) return false;
-  if (moves[0].promo) {
-    showPromotion(from, to, dragged);
-    return true;
-  }
-  makeMove({ from, to, promo: null, dragged });
-  return true;
-}
-
-boardEl.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
-  $('promo').hidden = true;
-  if (!canInteract()) {
-    // Clicking the board while reviewing jumps back to the game.
-    if (!atLive()) { state.viewPly = state.game.moves.length; render(); }
-    return;
-  }
-  const sq = squareAtPoint(e.clientX, e.clientY);
-  if (sq < 0) return;
-
-  if (state.selected >= 0 && state.selected !== sq && !isOwnPiece(sq)) {
-    if (tryMove(state.selected, sq)) return;
-    state.selected = -1;
-    render();
-    return;
-  }
-  if (!isOwnPiece(sq)) return;
-
-  const wasSelected = state.selected === sq;
-  state.selected = sq;
-  render();
-  const pe = squareEl(sq).querySelector('.piece');
-  const size = boardEl.clientWidth / 8;
-  const ghost = document.createElement('div');
-  ghost.className = 'drag-ghost';
-  ghost.style.width = ghost.style.height = `${size}px`;
-  ghost.innerHTML = pe.innerHTML;
-  drag = { from: sq, ghost, startX: e.clientX, startY: e.clientY, moved: false, wasSelected, pe };
-  boardEl.setPointerCapture(e.pointerId);
-  e.preventDefault();
-});
-
-boardEl.addEventListener('pointermove', (e) => {
-  if (!drag) return;
-  if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 4) return;
-  if (!drag.moved) {
-    drag.moved = true;
-    document.body.appendChild(drag.ghost);
-    drag.pe.classList.add('dragging');
-  }
-  drag.ghost.style.left = `${e.clientX}px`;
-  drag.ghost.style.top = `${e.clientY}px`;
-  const sq = squareAtPoint(e.clientX, e.clientY);
-  boardEl.querySelectorAll('.sq.hover').forEach((el) => el.classList.remove('hover'));
-  if (sq >= 0 && targetsFrom(drag.from).some((m) => m.to === sq)) squareEl(sq).classList.add('hover');
-});
-
-function endDrag(e, cancelled = false) {
-  if (!drag) return;
-  const d = drag;
-  drag = null;
-  d.ghost.remove();
-  d.pe.classList.remove('dragging');
-  boardEl.querySelectorAll('.sq.hover').forEach((el) => el.classList.remove('hover'));
-  if (cancelled) { render(); return; }
-  const sq = squareAtPoint(e.clientX, e.clientY);
-  if (d.moved) {
-    if (sq >= 0 && sq !== d.from && tryMove(d.from, sq, true)) return;
-    render();
-  } else if (d.wasSelected && sq === d.from) {
-    state.selected = -1; // second click on the same piece deselects it
-    render();
-  }
-}
-
-boardEl.addEventListener('pointerup', (e) => endDrag(e));
-boardEl.addEventListener('pointercancel', (e) => endDrag(e, true));
-boardEl.addEventListener('contextmenu', (e) => e.preventDefault());
-
-function showPromotion(from, to, dragged) {
-  const promo = $('promo');
-  const white = state.player === 'w';
-  const d = squareToDisplay(to);
-  const size = boardEl.clientWidth / 8;
-  const downward = d.row === 0;
-  promo.style.left = `${d.col * size}px`;
-  promo.style.top = downward ? '0px' : '';
-  promo.style.bottom = downward ? '' : '0px';
-  promo.style.flexDirection = downward ? 'column' : 'column-reverse';
-  promo.innerHTML = ['q', 'n', 'r', 'b']
-    .map((t) => `<button data-p="${t}" title="${t}">${pieceSvg(white ? t.toUpperCase() : t)}</button>`)
-    .join('');
-  promo.hidden = false;
-  promo.onclick = (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    promo.hidden = true;
-    makeMove({ from, to, promo: b.dataset.p, dragged });
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Toast
-// ---------------------------------------------------------------------------
-
-let toastTimer = 0;
-function toast(msg, ms = 2600) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
-}
-
-// ---------------------------------------------------------------------------
-// New game dialog
-// ---------------------------------------------------------------------------
-
-function openNewGame() {
-  const dlg = $('newGameDialog');
-  pickedLevel = state.level;
-  $('fenError').textContent = '';
-  renderLevels();
-  document.querySelectorAll('.color-opt').forEach((el) => {
-    const c = el.dataset.c;
-    el.innerHTML = c === 'random'
-      ? `<svg viewBox="0 0 100 100" style="width:62%"><defs><clipPath id="half"><rect width="50" height="100"/></clipPath></defs>
-           <g>${pieceSvg('k').replace(/<\/?svg[^>]*>/g, '')}</g>
-           <g clip-path="url(#half)">${pieceSvg('K').replace(/<\/?svg[^>]*>/g, '')}</g></svg>`
-      : pieceSvg(c === 'w' ? 'K' : 'k');
-    if (c === 'random') {
-      const svg = el.querySelector('svg');
-      const groups = svg.querySelectorAll('g');
-      groups[0].setAttribute('class', 'piece-svg pb');
-      groups[1].setAttribute('class', 'piece-svg pw');
-      svg.classList.add('piece-svg');
-    }
-  });
-  dlg.showModal();
-}
-
-let pickedLevel = 4;
-function renderLevels() {
-  $('levels').innerHTML = LEVELS.map((l, i) =>
-    `<button type="button" role="radio" data-level="${i + 1}" aria-checked="${i + 1 === pickedLevel}" title="${l.name}">${i + 1}</button>`).join('');
-  const lvl = LEVELS[pickedLevel - 1];
-  $('levelName').textContent = lvl.name;
-  $('levelDesc').textContent = lvl.desc;
-}
-$('levels').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-level]');
-  if (!b) return;
-  pickedLevel = +b.dataset.level;
-  renderLevels();
-});
-$('newGameForm').addEventListener('submit', (e) => {
-  if (e.submitter && e.submitter.value === 'cancel') return;
-  const fen = $('fenInput').value.trim();
-  if (fen) {
-    try {
-      const p = new Position(fen);
-      if (p.kingSquare('w') < 0 || p.kingSquare('b') < 0) throw new Error('both kings are needed');
-      if (p.inCheck(p.turn === 'w' ? 'b' : 'w')) throw new Error('the side not to move is in check');
-      if (!p.legalMoves().length) throw new Error('the game is already over in that position');
-    } catch (err) {
-      e.preventDefault();
-      $('fenError').textContent = `Invalid position: ${err.message}`;
-      return;
-    }
-  }
-  const color = new FormData($('newGameForm')).get('color');
-  newGame({ color, level: pickedLevel, fen });
-});
 
 // ---------------------------------------------------------------------------
 // Controls
 // ---------------------------------------------------------------------------
 
 function goTo(ply) {
-  state.viewPly = Math.max(0, Math.min(state.game.moves.length, ply));
-  state.selected = -1;
+  const s = cur();
+  ply = Math.max(0, Math.min(s.game.moves.length, ply));
+  if (ply === s.view) return;
+  if (ply > 0 && Math.abs(ply - s.view) === 1) moveSound(s.game.moves[ply - 1], s.game.positions[ply]);
+  s.view = ply;
   render();
 }
 
-$('moves').addEventListener('click', (e) => {
-  const b = e.target.closest('.mv[data-ply]');
-  if (b) goTo(+b.dataset.ply);
-});
-$('navFirst').onclick = () => goTo(0);
-$('navPrev').onclick = () => goTo(state.viewPly - 1);
-$('navNext').onclick = () => goTo(state.viewPly + 1);
-$('navLast').onclick = () => goTo(state.game.moves.length);
-$('hintBtn').onclick = requestHint;
-$('undoBtn').onclick = takeBack;
-$('flipBtn').onclick = () => { state.flipped = !state.flipped; save(); render(); };
-$('drawBtn').onclick = offerDraw;
-$('newGameBtn').onclick = openNewGame;
-$('rematchBtn').onclick = () => {
-  $('gameOver').hidden = true;
-  newGame({ color: state.player === 'w' ? 'b' : 'w', level: state.level, fen: state.game.startFen });
-};
-$('reviewBtn').onclick = () => { $('gameOver').hidden = true; };
-
-let resignArmed = 0;
-$('resignBtn').onclick = () => {
-  const btn = $('resignBtn');
-  if (resignArmed) {
-    clearTimeout(resignArmed);
-    resignArmed = 0;
-    btn.textContent = 'Resign';
-    btn.classList.remove('confirm');
-    resign();
-    return;
-  }
-  btn.textContent = 'Confirm resign';
-  btn.classList.add('confirm');
-  resignArmed = setTimeout(() => { resignArmed = 0; btn.textContent = 'Resign'; btn.classList.remove('confirm'); }, 3000);
-};
-
-function toggleMenu(open) {
-  const menu = $('settingsMenu');
-  const show = open ?? menu.hidden;
-  menu.hidden = !show;
-  $('settingsBtn').setAttribute('aria-expanded', String(show));
+function openSetup() {
+  stopThinking();
+  state.mode = 'setup';
+  render();
 }
-$('settingsBtn').onclick = (e) => { e.stopPropagation(); toggleMenu(); };
-document.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('.settings')) toggleMenu(false);
-});
-$('themeSwatches').onclick = (e) => {
-  const b = e.target.closest('button[data-theme]');
-  if (!b) return;
-  state.theme = b.dataset.theme;
+
+function flip() {
+  cur().flipped = !cur().flipped;
   save();
   render();
-};
-$('evalToggle').onchange = (e) => { state.showEval = e.target.checked; save(); render(); };
-$('legalToggle').onchange = (e) => { state.showLegal = e.target.checked; save(); render(); };
-
-async function copy(text, what) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast(`${what} copied to clipboard`);
-  } catch {
-    window.prompt(`Copy the ${what}:`, text);
-  }
 }
-$('copyPgnBtn').onclick = () => {
-  const bot = `${state.engineName} (Level ${state.level})`;
-  const res = result();
-  copy(state.game.pgn({
-    White: state.player === 'w' ? 'You' : bot,
-    Black: state.player === 'b' ? 'You' : bot,
-    Result: res ? res.result : '*',
-    ...(res && res.reason === 'resignation' ? { Termination: 'resignation' } : {}),
-  }), 'PGN');
-};
-$('copyFenBtn').onclick = () => copy(state.game.positions[state.viewPly].fen(), 'FEN');
 
-document.addEventListener('keydown', (e) => {
-  if (e.target.closest('input, select, textarea, dialog[open]')) return;
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const k = e.key;
-  if (k === 'ArrowLeft') goTo(state.viewPly - 1);
-  else if (k === 'ArrowRight') goTo(state.viewPly + 1);
-  else if (k === 'ArrowUp' || k === 'Home') goTo(0);
-  else if (k === 'ArrowDown' || k === 'End') goTo(state.game.moves.length);
-  else if (k === 'f' || k === 'F') $('flipBtn').click();
-  else if (k === 'h' || k === 'H') requestHint();
-  else if (k === 'u' || k === 'U') takeBack();
-  else if (k === 'n' || k === 'N') openNewGame();
-  else if (k === 'Escape') { state.selected = -1; $('promo').hidden = true; toggleMenu(false); render(); }
-  else return;
+function pgn() {
+  const bot = `Endgame (level ${state.level})`;
+  const res = result();
+  const tags = state.mode === 'analysis' ? { Event: 'Analysis' } : {
+    White: state.player === 'w' ? 'You' : bot, Black: state.player === 'b' ? 'You' : bot,
+    ...(state.outcome ? { Termination: state.outcome.reason } : {}),
+  };
+  return cur().game.pgn({ ...tags, Result: res ? res.result : '*' });
+}
+
+$('setupPane').addEventListener('submit', (e) => {
   e.preventDefault();
+  const fen = $('fenInput').value.trim();
+  $('fenError').textContent = '';
+  if (fen) {
+    try {
+      if (!checkPosition(fen).legalMoves().length) throw new Error('The game is already over in that position.');
+    } catch (err) {
+      $('fenError').textContent = `This position can't be played. ${err.message}`;
+      return;
+    }
+  }
+  newGame({ color: new FormData(e.target).get('color'), fen });
+});
+$('levels').onclick = (e) => {
+  const b = e.target.closest('[data-level]');
+  if (!b) return;
+  state.level = +b.dataset.level;
+  const top = $('levels').scrollTop;
+  renderSetup();
+  $('levels').scrollTop = top;
+  renderCards();
+};
+$('levels').onkeydown = (e) => {
+  const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  state.level = Math.max(1, Math.min(LEVELS.length, state.level + d));
+  renderSetup();
+  renderCards();
+  $('levels').querySelector('[aria-checked="true"]').focus();
+};
+
+$('navPlay').onclick = () => {
+  if (state.mode === 'play') return;
+  if (!state.started) { openSetup(); return; }
+  stopThinking();
+  state.mode = 'play';
+  render();
+  if (isOver()) showGameOver();
+  else engineTurn();
+};
+$('navAnalysis').onclick = () => { if (state.mode !== 'analysis') openAnalysis(); };
+$('toAnalysis').onclick = () => openAnalysis(state.play.game, state.play.view, state.play.flipped);
+$('settingsBtn').onclick = openSettings;
+$('first').onclick = () => goTo(0);
+$('prev').onclick = () => goTo(cur().view - 1);
+$('next').onclick = () => goTo(cur().view + 1);
+$('last').onclick = () => goTo(cur().game.moves.length);
+$('newBtn').onclick = () => (state.mode === 'analysis' ? openAnalysis(new Game()) : openSetup());
+$('hintBtn').onclick = hint;
+$('undoBtn').onclick = takeBack;
+$('drawBtn').onclick = offerDraw;
+$('resignBtn').onclick = resign;
+$('flipBtn').onclick = flip;
+$('copyPgn').onclick = () => copy(pgn(), 'PGN');
+$('copyFen').onclick = () => copy(viewed().fen(), 'FEN');
+$('playHereBtn').onclick = () => { const p = viewed(); newGame({ color: p.turn, fen: p.fen() }); };
+$('engineOn').onchange = (e) => { state.engineOn = e.target.checked; render(); };
+$('resultClose').onclick = () => { $('gameOver').hidden = true; };
+$('overNewBtn').onclick = openSetup;
+$('rematchBtn').onclick = () => newGame({ color: other(state.player), fen: state.play.game.startFen });
+$('reviewBtn').onclick = () => {
+  localStorage.setItem('endgame.review.game', JSON.stringify({ pgn: pgn(), side: state.player }));
+  location.href = 'review.html?src=local';
+};
+$('moves').onclick = (e) => {
+  const b = e.target.closest('[data-ply]');
+  if (b) goTo(+b.dataset.ply);
+};
+$('loadBtn').onclick = () => { $('loadError').textContent = ''; $('loadDialog').showModal(); };
+$('loadDialog').querySelector('form').addEventListener('submit', (e) => {
+  if (e.submitter?.value !== 'ok') return;
+  try {
+    const g = loadText($('loadText').value);
+    openAnalysis(g, 0, g.pos.turn === 'b' && !g.moves.length);
+  } catch (err) {
+    e.preventDefault();
+    $('loadError').textContent = err.message;
+  }
 });
 
-window.addEventListener('resize', () => render());
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, select, textarea, dialog[open], .levels') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const keys = {
+    ArrowLeft: () => goTo(cur().view - 1), ArrowRight: () => goTo(cur().view + 1),
+    ArrowUp: () => goTo(0), Home: () => goTo(0), ArrowDown: () => goTo(cur().game.moves.length), End: () => goTo(cur().game.moves.length),
+    f: flip, h: hint, u: takeBack, n: () => $('newBtn').click(), Escape: () => board.deselect(),
+  };
+  const f = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (!f || state.mode === 'setup') return;
+  e.preventDefault();
+  f();
+});
+onSettings((key) => { if (['pieces', 'evalBar', 'engineLine'].includes(key)) render(); });
 
 // ---------------------------------------------------------------------------
-// Boot
+// Start
 // ---------------------------------------------------------------------------
 
-(async function boot() {
-  $('logo').innerHTML = pieceSvg('N').replace('piece-svg pw', 'piece-svg logo-knight');
-  const restored = load();
+paintIcons();
+load();
+if (location.hash === '#analysis') state.mode = 'analysis';
+else if (state.started) state.mode = 'play';
+render();
+if (state.mode === 'play' && isOver()) showGameOver();
+engine.init().then(() => {
+  state.engineReady = true;
   render();
-  if (!restored) openNewGame();
-  else if (isOver()) showGameOver();
-  try {
-    await engine.init();
-    state.engineReady = true;
-  } catch (e) {
-    toast(`Could not load the engine: ${e.message}`, 8000);
-  }
-  render();
-  if (state.engineReady && !isOver()) engineTurn();
-})();
+  engineTurn();
+}, (e) => toast(`Could not load the engine: ${e.message}`, 8000));
