@@ -93,3 +93,7 @@ config.json
 *.pt
 *.pt.tmp
 *.nnue.tmp
+
+# tools/endgame.py: run directories; records worth keeping go to experiments/results
+/runs/
+/networks/*.nnue
