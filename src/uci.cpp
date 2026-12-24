@@ -193,7 +193,11 @@ bool handle_command(UciState& u, const std::string& line) {
     } else if (token == "eval") {
         std::cout << "hce  (side to move): " << evaluate(u.pos) << " cp" << std::endl;
         if (const nnue::Network* net = nnue::active()) {
-            std::cout << "nnue (side to move): " << nnue::evaluate_reference(*net, u.pos) << " cp" << std::endl;
+            // The scalar reference and the vectorised path; they must agree.
+            nnue::AccumulatorStack acc;
+            acc.reset(*net, 1);
+            std::cout << "nnue (side to move): " << nnue::evaluate_reference(*net, u.pos) << " cp, simd "
+                      << acc.evaluate(*net, u.pos, 0) << " cp" << std::endl;
         }
     } else if (token == "perft" || token == "divide") {
         int depth = 1;
