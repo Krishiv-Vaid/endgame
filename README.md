@@ -100,7 +100,7 @@ See [docs/rating-history.md](docs/rating-history.md).
 | `Clear Hash` | | Empties the hash table and the learned tables |
 | `UCI_Chess960` | false | Chess960 castling notation (king takes rook) |
 | `UCI_ShowWDL` | false | Adds win/draw/loss chances to the score ([how they were fitted](research/win-probability/README.md)) |
-| `EvalFile` | `<builtin>` | A network file, `<builtin>`, or `hce` for the hand-written evaluation |
+| `EvalFile` | `hce` | A network file, `<builtin>` (the network compiled in, if there is one), or `hce` for the hand-written evaluation |
 
 `endgame --tune` also lists every search switch and constant.
 
