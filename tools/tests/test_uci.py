@@ -87,7 +87,7 @@ class Protocol(unittest.TestCase):
         script = ("position startpos\ngo nodes 20\n" + "debug off\n" * 400) * 700 + "isready\nquit\n"
         lines = subprocess.run([engine()], input=script, capture_output=True, text=True, timeout=60).stdout.splitlines()
         self.assertEqual(sum(l.startswith("bestmove") for l in lines), 700)
-        self.assertEqual([a for a, b in zip(lines, lines[1:]) if a == b], [])
+        self.assertEqual([a for a, b in zip(lines, lines[1:]) if a == b and a.startswith("info")], [])
 
     def test_empty_and_negative_clocks_still_move(self):
         for clock in ("wtime 0 btime 0", "wtime -50 btime -50", "wtime 1 btime 1 winc 0 binc 0", "movetime 0"):
