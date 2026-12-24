@@ -154,7 +154,7 @@ void worker(Run& run) {
         const std::uint64_t games = std::min(o.games_per_shard, o.games - first);
         const ShardHeader header = make_header(o, first, games);
 
-        char number[16];
+        char number[24];
         std::snprintf(number, sizeof(number), "-%06llu", static_cast<unsigned long long>(k));
         const std::string path = o.output + number + (o.binary ? ".bin" : ".txt");
         records.clear();

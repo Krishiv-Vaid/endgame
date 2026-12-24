@@ -149,6 +149,8 @@ def cmd_test(a) -> int:
     py = trainer_python(required=False) or sys.executable
     step("tools", [py, "-m", "unittest", "discover", "-s", "tools/tests"])
     if shutil.which("node"):
+        if os.name != "nt":
+            step("package the extension", ["env", "SKIP_ENGINE=1", "extension/build.sh"])
         for t in sorted([*ROOT.glob("gui/tests/perft.mjs"), *ROOT.glob("extension/tests/games.mjs"),
                          *ROOT.glob("extension/tests/classify.mjs")]):
             step(rel(t), ["node", t])

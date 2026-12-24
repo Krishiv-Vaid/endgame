@@ -128,6 +128,42 @@ jobs:
           $exe bench | tee bench.txt
           tail -1 bench.txt
 
+  tools:
+    name: Protocol, rules against python-chess, trainer, lab tools
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python3 -m pip install numpy chess
+          python3 -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Build
+        run: |
+          command -v ninja >/dev/null || sudo apt-get install -y ninja-build
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DENDGAME_ARCH=avx2 -DENDGAME_TESTS=OFF
+          cmake --build build
+      - name: Test
+        run: python3 -m unittest discover -s tools/tests -v
+
+  threads:
+    name: ThreadSanitizer (GCC)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          command -v ninja >/dev/null || sudo apt-get install -y ninja-build
+          # GCC's ThreadSanitizer needs less address randomisation than the runner uses.
+          sudo sysctl vm.mmap_rnd_bits=28
+          cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+                -DENDGAME_ARCH=x86-64-v2 -DENDGAME_LTO=OFF -DENDGAME_TOOLS=OFF -DCMAKE_CXX_FLAGS=-fsanitize=thread
+          cmake --build build
+      - name: Threaded search, pondering and hash table tests
+        run: TSAN_OPTIONS=halt_on_error=1 ./build/endgame_tests -tc="*thread*,*SMP*,*ponder*,*torn*"
+
   gui:
     name: Browser GUI (rules + server smoke test)
     runs-on: ubuntu-24.04

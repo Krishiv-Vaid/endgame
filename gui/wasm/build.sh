@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 out=gui/static/engine
 mkdir -p "$out"
 sources=$(ls src/*.cpp src/nnue/*.cpp | grep -v -e 'src/main.cpp' -e 'src/uci.cpp' -e 'src/datagen.cpp' -e 'src/bench.cpp')
-emcc -std=c++20 -O3 -DNDEBUG -Isrc $sources gui/wasm/web.cpp \
+em++ -std=c++20 -O3 -DNDEBUG -Isrc $sources gui/wasm/web.cpp \
   -o "$out/endgame.js" \
   -sENVIRONMENT=worker,node -sMODULARIZE=1 -sEXPORT_NAME=EndgameModule \
   -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sTOTAL_STACK=16MB \
