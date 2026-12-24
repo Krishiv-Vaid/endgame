@@ -5,14 +5,16 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <type_traits>
 
 #include "bench.h"
 #include "datagen.h"
-#include "packed.h"
 #include "eval_hce.h"
 #include "init.h"
 #include "nnue/network.h"
 #include "nnue/simd.h"
+#include "packed.h"
+#include "params.h"
 #include "perft.h"
 #include "position.h"
 #include "search.h"
@@ -20,6 +22,11 @@
 namespace endgame {
 
 namespace {
+
+constexpr int MAX_THREADS = 256;
+
+// Set by `endgame --tune`: list every search switch and constant as an option.
+bool g_tune = false;
 
 struct UciState {
     Engine engine;
@@ -55,27 +62,41 @@ void cmd_position(UciState& u, std::istringstream& is) {
     u.pos = p;
 }
 
-SearchLimits parse_go(std::istringstream& is) {
+SearchLimits parse_go(const UciState& u, std::istringstream& is) {
     SearchLimits l;
     l.start_time = now_ms();  // clock starts when the command arrives
+    l.multipv = u.engine.multipv;
     std::string token;
     auto read = [&is](auto& v) {
         long long x = 0;
-        if (is >> x) v = std::max(0LL, x);
+        if (is >> x) v = std::remove_reference_t<decltype(v)>(std::max(0LL, x));
     };
+    bool limited = false, in_moves = false;
     while (is >> token) {
-        if (token == "wtime") read(l.time[WHITE]);
-        else if (token == "btime") read(l.time[BLACK]);
+        if (in_moves) {
+            if (Move m = u.pos.uci_to_move(token)) {
+                l.searchmoves.push_back(m);
+                continue;
+            }
+            in_moves = false;  // the move list ended: this is the next keyword
+        }
+        if (token == "wtime") read(l.time[WHITE]), l.has_clock = true;
+        else if (token == "btime") read(l.time[BLACK]), l.has_clock = true;
         else if (token == "winc") read(l.inc[WHITE]);
         else if (token == "binc") read(l.inc[BLACK]);
         else if (token == "movestogo") read(l.movestogo);
-        else if (token == "depth") read(l.depth);
-        else if (token == "nodes") read(l.nodes);
-        else if (token == "movetime") read(l.movetime);
+        else if (token == "depth") read(l.depth), limited = true;
+        else if (token == "nodes") read(l.nodes), limited = true;
+        else if (token == "mate") read(l.mate);
+        else if (token == "movetime") {
+            read(l.movetime);
+            l.movetime = std::max<TimePoint>(1, l.movetime);
+        }
         else if (token == "infinite") l.infinite = true;
         else if (token == "ponder") l.ponder = true;
+        else if (token == "searchmoves") in_moves = true;
     }
-    if (!l.use_time() && !l.depth && !l.nodes) l.infinite = true;
+    if (!l.use_time() && !limited && !l.mate) l.infinite = true;
     return l;
 }
 
@@ -111,9 +132,13 @@ void cmd_setoption(UciState& u, std::istringstream& is) {
         }
         u.engine.new_game();  // TT evals came from the old evaluator
     }
-    else if (lower == "threads" || lower == "ponder" || lower == "multipv") {
-        // Accepted; single-threaded search and MultiPV 1 for now.
-    } else std::cout << "info string unknown option " << name << std::endl;
+    else if (lower == "threads") u.engine.set_threads(as_int(1, MAX_THREADS, 1));
+    else if (lower == "multipv") u.engine.multipv = as_int(1, MAX_MOVES, 1);
+    else if (lower == "clear hash") u.engine.new_game();
+    else if (lower == "ponder") {
+        // Nothing to set: the GUI decides with `go ponder`.
+    } else if (!set_param(name, value))
+        std::cout << "info string unknown option or bad value: " << name << std::endl;
 }
 
 // Returns false when the loop should terminate.
@@ -126,15 +151,22 @@ bool handle_command(UciState& u, const std::string& line) {
         std::cout << "id name " << ENGINE_NAME << ' ' << ENGINE_VERSION << '\n'
                   << "id author " << ENGINE_AUTHOR << '\n'
                   << "option name Hash type spin default 16 min 1 max 65536\n"
-                  << "option name Threads type spin default 1 min 1 max 1\n"
+                  << "option name Threads type spin default 1 min 1 max " << MAX_THREADS << "\n"
                   << "option name Move Overhead type spin default 10 min 0 max 5000\n"
                   << "option name Ponder type check default false\n"
-                  << "option name MultiPV type spin default 1 min 1 max 1\n"
+                  << "option name MultiPV type spin default 1 min 1 max " << MAX_MOVES << "\n"
+                  << "option name Clear Hash type button\n"
                   << "option name UCI_Chess960 type check default false\n"
-                  << "option name EvalFile type string default <empty>\n"
-                  << "uciok" << std::endl;
+                  << "option name EvalFile type string default <empty>\n";
+        if (g_tune)
+            for (const ParamInfo& p : param_list()) {
+                std::cout << "option name " << p.name;
+                if (p.is_switch) std::cout << " type check default " << (p.def ? "true" : "false") << '\n';
+                else std::cout << " type spin default " << p.def << " min " << p.lo << " max " << p.hi << '\n';
+            }
+        std::cout << "uciok" << std::endl;
     } else if (token == "isready") {
-        std::cout << "readyok" << std::endl;
+        print_line("readyok");
     } else if (token == "quit") {
         u.engine.stop();
         return false;
@@ -154,16 +186,13 @@ bool handle_command(UciState& u, const std::string& line) {
         cmd_position(u, is);
     } else if (token == "go") {
         u.engine.stop();
-        u.engine.go(u.pos, parse_go(is));
+        u.engine.go(u.pos, parse_go(u, is));
     } else if (token == "d") {
         std::cout << u.pos.pretty() << std::flush;
     } else if (token == "eval") {
         std::cout << "hce  (side to move): " << evaluate(u.pos) << " cp" << std::endl;
         if (const nnue::Network* net = nnue::active()) {
-            nnue::Accumulator acc;
-            nnue::refresh(*net, u.pos, acc);
-            std::cout << "nnue (side to move): " << nnue::output(*net, acc, u.pos.side_to_move())
-                      << " cp" << std::endl;
+            std::cout << "nnue (side to move): " << nnue::evaluate_reference(*net, u.pos) << " cp" << std::endl;
         }
     } else if (token == "perft" || token == "divide") {
         int depth = 1;
@@ -234,6 +263,8 @@ bool handle_command(UciState& u, const std::string& line) {
         is >> depth;
         u.engine.stop();
         run_bench(u.engine, depth);
+    } else if (token == "debug" || token == "register") {
+        // Part of the protocol; nothing to do.
     } else {
         std::cout << "info string unknown command: " << token << std::endl;
     }
@@ -247,6 +278,10 @@ int uci_main(int argc, char** argv) {
     init_all();
     auto u = std::make_unique<UciState>();
 
+    if (argc > 1 && std::string(argv[1]) == "--tune") {
+        g_tune = true;
+        --argc, ++argv;
+    }
     if (argc > 1) {
         std::string cmd;
         for (int i = 1; i < argc; ++i) {

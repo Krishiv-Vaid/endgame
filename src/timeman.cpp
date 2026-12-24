@@ -7,6 +7,7 @@ namespace endgame {
 void TimeManager::init(const SearchLimits& limits, Color us, TimePoint start, int move_overhead) {
     start_ = start;
     enabled_ = limits.use_time();
+    fixed_ = limits.movetime > 0;
     if (!enabled_) return;
 
     if (limits.movetime) {
@@ -35,6 +36,15 @@ void TimeManager::init(const SearchLimits& limits, Color us, TimePoint start, in
     soft_ = std::min(soft_, hard_);
     soft_ = std::max<TimePoint>(1, soft_);
     hard_ = std::max<TimePoint>(1, hard_);
+}
+
+TimePoint TimeManager::adjusted_soft(int stability, int score_drop, double best_effort) const {
+    if (fixed_) return soft_;
+    const double stable = 1.3 - 0.07 * std::min(stability, 8);                    // 1.30 .. 0.74
+    const double falling = std::clamp(1.0 + score_drop / 80.0, 0.85, 1.6);
+    const double effort = std::clamp(1.75 - 1.1 * best_effort, 0.65, 1.4);
+    const auto scaled = TimePoint(double(soft_) * stable * falling * effort);
+    return std::clamp<TimePoint>(scaled, 1, hard_);
 }
 
 }  // namespace endgame

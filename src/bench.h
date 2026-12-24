@@ -6,7 +6,7 @@ namespace endgame {
 
 class Engine;
 
-constexpr int BENCH_DEPTH = 6;
+constexpr int BENCH_DEPTH = 12;
 
 // Searches a fixed set of positions to a fixed depth (single thread, 16 MB
 // hash cleared per position) and prints "<nodes> nodes <nps> nps".
