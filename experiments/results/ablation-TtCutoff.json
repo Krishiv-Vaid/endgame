@@ -1,0 +1,80 @@
+{
+ "id": "ablation-TtCutoff",
+ "kind": "match",
+ "created": "2026-12-24T02:13:41Z",
+ "source": {
+  "commit": "c6c4128f56b2c28d4307c127f399db2d3217bdc4",
+  "dirty": true
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "logical_cores": 4,
+  "fast_cores": 4,
+  "ram_gb": 15.7,
+  "os": "Linux 6.18.44-fc-v5705",
+  "arch": "x86_64",
+  "python": "3.13.18"
+ },
+ "fastchess": "fastchess alpha 1.8.3 20261221-ae8f4a8",
+ "settings": {
+  "players": {
+   "dev": {
+    "binary": "tools/engines/endgame-eb59aa2",
+    "binary_sha256": "7d8825ba0a8b24b6d27572429653831d8c0bd581cd8daf4cd5665eee4bf54b3b",
+    "commit": "eb59aa2d334e",
+    "net": null,
+    "net_sha256": null,
+    "options": {
+     "TtCutoff": "false"
+    }
+   },
+   "base": {
+    "binary": "tools/engines/endgame-eb59aa2",
+    "binary_sha256": "7d8825ba0a8b24b6d27572429653831d8c0bd581cd8daf4cd5665eee4bf54b3b",
+    "commit": "eb59aa2d334e",
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   }
+  },
+  "book": "UHO_Lichess_4852_v1.epd",
+  "book_sha256": "7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a",
+  "tc": null,
+  "nodes": 20000,
+  "rounds": 200,
+  "hash_mb": 16,
+  "threads": 1,
+  "concurrency": 4,
+  "seed": 100
+ },
+ "seconds": 185,
+ "result": {
+  "games": 400,
+  "wins": 105,
+  "draws": 112,
+  "losses": 183,
+  "pentanomial": [
+   43,
+   46,
+   67,
+   34,
+   10
+  ],
+  "abnormal_endings": {},
+  "abnormal_losses_by_dev": {},
+  "statistics": {
+   "pairs": 200,
+   "score": 0.4025,
+   "elo": -68.6288,
+   "elo_low": -97.787,
+   "elo_high": -40.3968,
+   "nelo": -83.7793,
+   "nelo_error": 34.0487,
+   "los": 0.0
+  },
+  "warnings": [],
+  "verdict": "played",
+  "complete": true,
+  "finished": "2026-12-24T02:16:46Z"
+ }
+}

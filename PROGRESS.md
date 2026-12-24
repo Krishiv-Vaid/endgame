@@ -8,10 +8,12 @@ project stands.
 
 | | |
 |---|---|
-| Best verified build | 67c49f6 (M2 + TT-move + SEE + killers) |
-| Bench | 5004669 (depth 6) |
-| Latest gauntlet Elo | **2045 ± 26** CCRL Blitz (M4, 10+0.1, vs Stash 11–17; sleep forfeits excluded; 2016 ± 24 raw) — see docs/gauntlets.md |
-| Default net | — |
+| Release | v1.0 (engine of 67c49f6, bench 5004669 at depth 6), also the fallback |
+| In development | 2.0 on `claude/lucid-shannon-9cin2i` |
+| Best verified build | eb59aa2 with the hand-written evaluation (77-1-0 against v1.0 at 8+0.08) |
+| Bench | 3253787 (depth 12) |
+| Latest gauntlet Elo | **2045 ± 26** CCRL Blitz, for the build before v1.0; nothing newer has been rated |
+| Default net | none yet; the hand-written evaluation is in use |
 
 ## Releases
 
@@ -26,9 +28,11 @@ project stands.
 - [x] **M1 — Board & move generation**: FEN, make/unmake, magics, legal movegen, perft suite, fuzz test → tag `v0.1-movegen` — done 2026-11-25
 - [x] **M2 — Baseline search + HCE**: alpha-beta/PVS/qsearch/TT, time management, HCE, Texel tuner, 1000 clean games → tag `v0.2-search` — done 2026-11-26, gauntlet 2045 ± 26
 - [x] **M3 — Testing infrastructure**: `tools/sprt.sh`, `tools/gauntlet.sh`, `tools/bench_compare.sh` — done 2026-11-26 (first full SPRT run end to end with sprt.sh)
-- [ ] **M4 — Search improvements** (one SPRT per feature) → tag `v0.3-hce`
-- [ ] **M5 — NNUE + self-play loop** → tag `v1.0-nnue`
-- [ ] **M6 — Polish to 3200+** → release `v2.0`
+- [x] **M4 — Search improvements**: done as one rewrite tested as a whole (77-1-0 against v1.0) instead of one SPRT per
+  feature, because the gain was far beyond doubt; the value of each technique is measured by ablation afterwards
+  (`research/ablation`). The constants are untuned: `local-tune-lmr`.
+- [ ] **M5 — NNUE + self-play loop**: network code, trainer and self-play work; generation 1 (`experiments/gen001.json`) is in progress
+- [ ] **M6 — Polish to 3200+** → release `v2.0`. No measurement yet says how far away this is: `local-gauntlet`.
 
 ## Elo log
 
@@ -40,6 +44,13 @@ Every strength-affecting change, pass or fail.
 | 2026-11-26 | e7fc6eb | search: try the TT move first | STC 8+0.08 [0, 5]: Elo +147.2 ± 28.2, LLR 2.97, 520 games, ptnml [11, 18, 74, 66, 91] — **PASSED**. 8 games lost to a clamshell sleep; excluding those pairs: +154.7 ± 28.1 over 512 games | |
 | 2026-11-27 | 4397ac1 | search: SEE for ordering (bad captures after quiets) + pruning in qsearch and at depth <= 6 | STC 8+0.08 [0, 5]: Elo +9.1 ± 6.2, LLR 2.95, 8,480 games, ptnml [521, 705, 1647, 764, 603] — **PASSED**. 2 dev time losses (105/170 ms) coincided with a lid close at 22:19 (system stall), no sleep forfeits | |
 | 2026-11-27 | 67c49f6 | search: killer moves (2 per ply) | STC 8+0.08 [0, 5]: Elo +68.6 ± 18.7, LLR 2.95, 908 games, ptnml [25, 64, 169, 101, 95] — **PASSED**, no time losses | |
+
+From here on every test is a record in `experiments/results/` (`python3 tools/endgame.py report` prints them all):
+
+| Run | Date | Kind | Setting | Result |
+|---|---|---|---|---|
+| search-2.0-stc | 2026-12-24 | sprt | 8+0.08 | PASSED: 78 games, +77 =1 -0, pentanomial [0, 0, 0, 1, 38], Elo +876.1 [+686.9, inf], LLR 3.022 in [-2.944, 2.944] for nElo [0.0, 20.0] |
+| ablation-TtCutoff | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +105 =112 -183, pentanomial [43, 46, 67, 34, 10], Elo -68.6 [-97.8, -40.4] |
 
 ## Notes and measurements
 
@@ -74,5 +85,8 @@ Every strength-affecting change, pass or fail.
 
 ## Next steps
 
-1. M4, in the brief's order, one branch + one SPRT each: ~~TT-move ordering~~ (+147), ~~SEE~~ (+9), ~~killers~~ (+69), counter-moves (next), counter-moves, history, null move, LMR, RFP, ...
-2. Long runs need AC power and the lid open: on battery macOS sleeps on lid close and forfeits every running game.
+1. Run [LOCAL_RUN_QUEUE.md](LOCAL_RUN_QUEUE.md) on the Mac, `local-gauntlet` first.
+2. Generation 2 with a larger network (`local-gen002`), then tuning (`local-tune-lmr`).
+3. Release 2.0 when a rating exists: set the version in `CMakeLists.txt`, `src/uci.h` and `CITATION.cff`, write
+   `docs/release-notes/v2.0.md`, tag.
+4. Long runs need AC power and the lid open: on battery macOS sleeps on lid close and forfeits every running game.

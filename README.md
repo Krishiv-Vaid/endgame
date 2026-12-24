@@ -1,6 +1,6 @@
 # Endgame
 
-A UCI chess engine written from scratch in C++20: bitboard move generation, alpha-beta search and a hand-crafted evaluation tuned on the engine's own self-play games. It runs in any UCI chess GUI (Cute Chess, Arena, Banksia, En Croissant, ...) and supports standard chess and Chess960.
+A UCI chess engine written from scratch in C++20, with a selective multithreaded search and support for a neural evaluation trained only on its own games. It runs in any UCI chess GUI (Cute Chess, Arena, Banksia, En Croissant, ...) and supports standard chess and Chess960.
 
 **Current release: 1.0.** Download a binary from [Releases](https://github.com/Krishiv-Vaid/endgame/releases) or build it yourself (below).
 
@@ -53,63 +53,67 @@ Winning chance uses the same win-probability curve as Lichess, and accuracy uses
 
 ## Strength
 
-Every number here comes from games, never from depth or speed.
+- **v1.0** has no rating of its own. The build before it measured 2045 ± 26 on the CCRL Blitz scale.
+- **2.0 (in development)** won its formal test against v1.0 at 8+0.08 with 77 wins, 1 draw and no losses
+  ([record](experiments/results/search-2.0-stc.json)). That shows it is much stronger, but a result this one-sided can't
+  be turned into a rating. It has not been rated against other engines yet.
+- No network has been trained and accepted yet, so the hand-written evaluation is the default.
 
-| Build | Measurement | Result |
-|---|---|---|
-| Baseline search + Texel-tuned eval (pre-1.0) | Gauntlet vs Stash 11.0.1 – 17.0, anchored to their CCRL Blitz ratings, 988 games at 10+0.1 on an Apple M4 | **2045 ± 26** (95%) |
-| + TT-move ordering | Self-play SPRT vs previous build, 8+0.08 | +147 ± 28 Elo |
-| + static exchange evaluation | Self-play SPRT vs previous build, 8+0.08 | +9 ± 6 Elo |
-| + killer moves | Self-play SPRT vs previous build, 8+0.08 | +69 ± 19 Elo |
-| **1.0** (all of the above) | Not yet measured against rated engines | — |
-
-Self-play gains usually overstate the gain against other engines, so 1.0's CCRL-scale rating is not simply 2045 + 225. A gauntlet of 1.0 against rated engines is the next measurement; results will be added to [docs/gauntlets.md](docs/gauntlets.md). The full test log, including failed and inconclusive tests, is in [PROGRESS.md](PROGRESS.md).
+See [docs/rating-history.md](docs/rating-history.md).
 
 ## Features
 
 **Board and move generation**
-- 12 piece bitboards plus a mailbox, incremental Zobrist keys (with separate pawn and non-pawn keys)
-- Fancy magic bitboards for sliders (PEXT index in the `bmi2` build)
-- Fully legal move generation using check and pin masks, including Chess960 castling
-- Verified with perft on 126 standard and 960 Chess960 positions (every published depth), plus millions of fuzzed make/unmake round-trips
+- Bitboards plus a mailbox, incremental hash keys, magic bitboards (PEXT in the `bmi2` build), Chess960
+- Fully legal move generation, verified with perft on 126 standard and 960 Chess960 positions, millions of fuzzed
+  make/unmake round-trips, and random games compared with python-chess
 
-**Search**
-- Iterative deepening, principal variation search
-- Quiescence search over captures and queen promotions, with stand-pat, delta pruning and SEE pruning
-- Transposition table: three entries per 32-byte cluster, depth/age replacement, mate scores stored ply-relative
-- Move ordering: hash move, then winning captures (MVV-LVA, SEE ≥ 0), killer moves, quiet moves, losing captures
-- Shallow-depth SEE pruning, mate distance pruning
-- Draw detection: repetition, fifty-move rule, insufficient material
-- Search on its own thread: `stop`, `ponderhit` and `isready` are answered immediately
+**Search** ([docs/search.md](docs/search.md))
+- Principal variation search with aspiration windows, quiescence search and a lock-free hash table
+- Null move with verification, late move reductions, futility, history, SEE and late move pruning, razoring, ProbCut,
+  singular extensions and multi-cut
+- Move ordering learned during the search: main, capture, continuation and counter-move history; correction history for
+  the evaluation
+- Multithreaded (Lazy SMP), MultiPV, pondering
+- Every technique is a switch, so its value can be [measured](research/ablation/README.md)
 
-**Evaluation**
-- Tapered middlegame/endgame evaluation: material, piece-square tables, mobility, passed/isolated/doubled pawns, rooks on open files, bishop pair, pawn shield, king attack table, tempo
-- 511 middlegame/endgame weight pairs fitted with a Texel tuner (`tools/texel`) on 4 million positions from the engine's own self-play games. The starting values came from simple formulas, not from another engine.
+**Evaluation** ([docs/nnue.md](docs/nnue.md))
+- Support for an efficiently updatable neural network with vector code for AVX-512, AVX2, SSE2, NEON and WebAssembly
+- Networks are trained only on the engine's own games ([docs/training.md](docs/training.md)), with king buckets, mirroring and output
+  buckets as options
+- A hand-written evaluation tuned on self-play games, used as generation 0 and with `EvalFile hce`
 
-**Time management**
-- Soft limit (no new iteration) and hard limit (abort), counting from the moment `go` arrives
-- Keeps a reserve at low clocks, so it doesn't play on the increment alone; tested at 8+0.08 and 1+0.01
+**Lab** (`python3 tools/endgame.py`)
+- One resumable command line for self-play, training, matches, sequential tests, gauntlets and tuning
+- Results count only if the games were sound and two independent calculations agree
+- Every result names the exact engine, network, book, seed and machine
 
 ## UCI options
 
 | Option | Default | Description |
 |---|---|---|
-| `Hash` | 16 | Transposition table size in MB (1 – 65536) |
-| `Threads` | 1 | Search threads. 1.0 searches with one thread. |
+| `Hash` | 16 | Hash table size in MB (1 – 65536) |
+| `Threads` | 1 | Search threads (1 – 256) |
 | `Move Overhead` | 10 | Milliseconds reserved per move for communication delays |
 | `Ponder` | false | Accepted; the GUI controls pondering with `go ponder` / `ponderhit` |
-| `MultiPV` | 1 | Only 1 is supported in 1.0 |
+| `MultiPV` | 1 | Number of best lines to show |
+| `Clear Hash` | | Empties the hash table and the learned tables |
 | `UCI_Chess960` | false | Chess960 castling notation (king takes rook) |
+| `UCI_ShowWDL` | false | Adds win/draw/loss chances to the score ([how they were fitted](research/win-probability/README.md)) |
+| `EvalFile` | `<builtin>` | A network file, `<builtin>`, or `hce` for the hand-written evaluation |
+
+`endgame --tune` also lists every search switch and constant.
 
 ## Extra commands
 
 | Command | What it does |
 |---|---|
-| `bench [depth]` | Searches 50 fixed positions; prints `<nodes> nodes <nps> nps`. Every commit message records the node count. |
+| `bench [depth]` | Searches 50 fixed positions; prints `<nodes> nodes <nps> nps`. The node count identifies the search. |
 | `perft <depth>` / `divide <depth>` | Leaf-node count for the current position (divide: per move) |
 | `d` | Prints the board, FEN, key and checkers |
 | `eval` | Static evaluation of the current position |
-| `datagen ...` | Self-play data generation for tuning (see `src/datagen.h`) |
+| `datagen ...`, `shardinfo <files>` | Self-play training data, and checking it (see [docs/training.md](docs/training.md)) |
+| `version` | Commit, vector code and evaluation in use |
 
 From the command line, `endgame bench` runs one command and exits.
 
@@ -138,22 +142,41 @@ cmake --build build
 
 `-DENDGAME_ARCH=` selects the target: `native` (default, `-mcpu=native` / `-march=native`), `armv8-neon`, `x86-64-v2`, `avx2`, `bmi2` (avx2 + PEXT sliders) or `avx512`. Other options: `ENDGAME_SANITIZE=ON` (ASan/UBSan), `ENDGAME_LTO` (on by default), `ENDGAME_PGO=generate|use`, `ENDGAME_STATIC=ON`.
 
-## Testing
+## Testing and experiments
 
-- `ctest --test-dir build`: unit tests, perft suites and make/unmake fuzzing. `ENDGAME_PERFT_MAX_NODES=0` runs every perft depth; `ENDGAME_FUZZ_MOVES=5000000` fuzzes longer.
-- `tools/sprt.sh <dev-ref> <base-ref> [gainer|nonreg] [stc|ltc]`: builds two commits and runs a fastchess SPRT. Every strength change in this repository went through one.
-- `tools/gauntlet.sh <ref> stash-14.0 ...`: plays CCRL-rated reference engines and fits an anchored rating with error bars.
-- `tools/bench_compare.sh <a> <b>`: speed comparison of two builds.
-- `tools/setup.sh` fetches and builds the external tools (fastchess, opening books).
+```sh
+python3 tools/endgame.py doctor            # what is installed
+python3 tools/endgame.py setup             # fastchess and opening books (--train adds PyTorch)
+python3 tools/endgame.py test              # every test
+python3 tools/endgame.py sprt HEAD v1.0 --id my-test --profile quick
+python3 tools/endgame.py --help
+```
 
-CI builds and tests on macOS arm64, Linux x86-64 (GCC and Clang, x86-64-v2 / AVX2 / AVX-512, plus an ASan/UBSan build) and Windows (Clang).
+`ctest --test-dir build` runs the engine tests alone. How strength is measured, and when a match doesn't count, is
+described in [docs/testing.md](docs/testing.md). Runs waiting for a bigger machine are in
+[LOCAL_RUN_QUEUE.md](LOCAL_RUN_QUEUE.md). CI builds and tests on Linux (GCC, Clang, sanitizers), Windows and macOS.
+
+`tools/puzzles.py` extracts tactical puzzles with a single solution from finished games.
+
+## Documentation
+
+[Architecture](docs/architecture.md) · [Search](docs/search.md) · [Network](docs/nnue.md) · [Training](docs/training.md) ·
+[Testing](docs/testing.md) · [Rating history](docs/rating-history.md) · [Research](research/README.md) ·
+[Audit before 2.0](docs/audit-2.0.md) · [Progress log](PROGRESS.md) · [Changelog](CHANGELOG.md) ·
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Roadmap
 
-1.0 is the hand-crafted-evaluation engine. In progress:
-- More search: history heuristics, null-move pruning, late move reductions, futility and late-move pruning, singular extensions and more, each SPRT-tested
-- NNUE evaluation trained only on endgame's own self-play games (inference, data pipeline and trainer are already built and tested on a branch)
-- Multithreaded search (Lazy SMP), Syzygy tablebases, MultiPV
+- Larger networks trained on games of the current network; tuned search constants
+- A rating against engines on the CCRL list
+- Endgame tablebases (Syzygy). Not supported yet, and no option pretends otherwise.
+- Profile-guided release builds
+
+## Use of AI
+
+This project is written by Krishiv Vaid with the help of an AI coding assistant (Claude Code), which wrote much of the code,
+tests and documentation under the author's direction. Every claim about strength rests on games recorded in this
+repository, not on the assistant's word.
 
 ## Acknowledgements
 
@@ -164,7 +187,7 @@ CI builds and tests on macOS arm64, Linux x86-64 (GCC and Clang, x86-64-v2 / AVX
 - [CCRL](https://computerchess.org.uk/ccrl/404/), for the published ratings used as gauntlet anchors, and [Stash](https://github.com/mhouppin/stash-bot), the reference engine family used in gauntlets
 - The perft test suites: the classic perftsuite originally distributed with ROCE, and the common 960-position Chess960 set
 
-All engine code is original. No code, evaluation weights or training data come from other engines.
+The engine's search and evaluation follow published ideas; [docs/search.md](docs/search.md) and [docs/nnue.md](docs/nnue.md) name them. All engine code is original. No code, evaluation weights or training data come from other engines.
 
 ## License
 
