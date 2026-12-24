@@ -22,7 +22,7 @@ import chess
 import chess.pgn
 
 ROOT = Path(__file__).resolve().parents[1]
-WIN, NOT_WINNING, MATE = 300, 120, 100_000  # centipawns
+WIN, NOT_WINNING, MATE = 250, 150, 100_000  # centipawns
 
 
 class Engine:
