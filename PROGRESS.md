@@ -12,7 +12,7 @@ project stands.
 | In development | 2.0, on `main` |
 | Best verified build | eb59aa2 with the hand-written evaluation (77-1-0 against v1.0 at 8+0.08) |
 | Bench | 3253787 (depth 12) |
-| Latest gauntlet Elo | **2045 ± 26** CCRL Blitz, for the build before v1.0; nothing newer has been rated |
+| Latest gauntlet Elo | **3148 ± 42** CCRL Blitz (300 games, cloud, 2026-12-24); before v1.0 it was 2045 ± 26 |
 | Default net | none yet; the hand-written evaluation is in use |
 
 ## Releases
@@ -32,7 +32,7 @@ project stands.
   feature, because the gain was far beyond doubt; the value of each technique is measured by ablation afterwards
   (`research/ablation`). The constants are untuned: `local-tune-lmr`.
 - [ ] **M5 — NNUE + self-play loop**: network code, trainer and self-play work; generation 1 (`experiments/gen001.json`) is in progress
-- [ ] **M6 — Polish to 3200+** → release `v2.0`. No measurement yet says how far away this is: `local-gauntlet`.
+- [ ] **M6 — Polish to 3200+** → release `v2.0`. At 3148 ± 42 without a network, 3200 is close but not reached.
 
 ## Elo log
 
@@ -51,6 +51,13 @@ From here on every test is a record in `experiments/results/` (`python3 tools/en
 |---|---|---|---|---|
 | search-2.0-stc | 2026-12-24 | sprt | 8+0.08 | PASSED: 78 games, +77 =1 -0, pentanomial [0, 0, 0, 1, 38], Elo +876.1 [+686.9, inf], LLR 3.022 in [-2.944, 2.944] for nElo [0.0, 20.0] |
 | ablation-TtCutoff | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +105 =112 -183, pentanomial [43, 46, 67, 34, 10], Elo -68.6 [-97.8, -40.4] |
+| ablation-Killers | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +141 =119 -140, pentanomial [22, 46, 69, 35, 28], Elo +0.9 [-27.7, +29.5] |
+| ablation-CounterMove | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +146 =118 -136, pentanomial [19, 38, 79, 42, 22], Elo +8.7 [-17.9, +35.4] |
+| ablation-History | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +120 =101 -179, pentanomial [40, 43, 68, 34, 15], Elo -51.6 [-81.2, -22.8] |
+| ablation-CaptureHistory | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +137 =120 -143, pentanomial [22, 34, 87, 42, 15], Elo -5.2 [-30.8, +20.3] |
+| ablation-ContHistory | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +117 =125 -158, pentanomial [28, 49, 69, 44, 10], Elo -35.7 [-62.5, -9.4] |
+| ablation-CorrHistory | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +120 =136 -144, pentanomial [22, 51, 68, 47, 12], Elo -20.9 [-47.0, +5.0] |
+| ablation-TtEval | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +124 =132 -144, pentanomial [27, 43, 68, 47, 15], Elo -17.4 [-44.9, +9.9] |
 
 ## Notes and measurements
 

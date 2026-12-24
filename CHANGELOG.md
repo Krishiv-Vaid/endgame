@@ -2,6 +2,8 @@
 
 ## 2.0 (in development, not released)
 
+About 3148 ± 42 on the CCRL Blitz scale (300 games); the build before 1.0 had 2045 ± 26.
+
 **Playing strength**
 - New search: null move, late move reductions, futility and history pruning, razoring, ProbCut, singular extensions,
   history heuristics, correction history, aspiration windows. Every technique is a switch.

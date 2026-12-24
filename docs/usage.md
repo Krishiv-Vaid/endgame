@@ -48,7 +48,7 @@ cmake --build build
 | `MultiPV` | 1 | Number of best lines to show |
 | `Clear Hash` | | Empties the hash table and the learned tables |
 | `UCI_Chess960` | false | Chess960 castling notation (king takes rook) |
-| `UCI_ShowWDL` | false | Adds win/draw/loss chances to the score ([how they were fitted](research/win-probability/README.md)) |
+| `UCI_ShowWDL` | false | Adds win/draw/loss chances to the score ([how they were fitted](../research/win-probability/README.md)) |
 | `EvalFile` | `hce` | A network file, `<builtin>` (the network compiled in, if there is one), or `hce` for the hand-written evaluation |
 
 `endgame --tune` also lists every search switch and constant.
@@ -61,7 +61,7 @@ cmake --build build
 | `perft <depth>` / `divide <depth>` | Leaf-node count for the current position (divide: per move) |
 | `d` | Prints the board, FEN, key and checkers |
 | `eval` | Static evaluation of the current position |
-| `datagen ...`, `shardinfo <files>` | Self-play training data, and checking it (see [docs/training.md](docs/training.md)) |
+| `datagen ...`, `shardinfo <files>` | Self-play training data, and checking it (see [training.md](training.md)) |
 | `version` | Commit, vector code and evaluation in use |
 
 `endgame bench` on the command line runs one command and exits.

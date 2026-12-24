@@ -1,0 +1,118 @@
+{
+ "id": "cloud-gauntlet-games",
+ "kind": "gauntlet",
+ "created": "2026-12-24T02:42:09Z",
+ "source": {
+  "commit": "6ae274482e4e5264ae5e1c058261da2382e509f4",
+  "dirty": false
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "logical_cores": 4,
+  "fast_cores": 4,
+  "ram_gb": 15.7,
+  "os": "Linux 6.18.44-fc-v5705",
+  "arch": "x86_64",
+  "python": "3.13.18"
+ },
+ "fastchess": "fastchess alpha 1.8.3 20261221-ae8f4a8",
+ "settings": {
+  "players": {
+   "dev": {
+    "binary": "tools/engines/endgame-da10032",
+    "binary_sha256": "ebfbd9297841b6dcbcbae1a449597872bbf570ceccdefffdbd5f042ed7484137",
+    "commit": "da10032fb263",
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   },
+   "stash-25.0": {
+    "binary": "tools/engines/stash-25.0",
+    "binary_sha256": "4aeff1337d149ed3a89aca49e9a5c04fbae54b8e974e7f5bc0fc9abf3e72d950",
+    "commit": null,
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   },
+   "stash-28.0": {
+    "binary": "tools/engines/stash-28.0",
+    "binary_sha256": "3c92e18e53e9c180ff2c49fd9129595d5812568dcc480c9952ca2e591c7cf984",
+    "commit": null,
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   },
+   "stash-30.0": {
+    "binary": "tools/engines/stash-30.0",
+    "binary_sha256": "afea14b74a11a9f7ec10bbe66b653196598ccff027497ae8d409cd84d01200ae",
+    "commit": null,
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   },
+   "stash-33.0": {
+    "binary": "tools/engines/stash-33.0",
+    "binary_sha256": "d5c8c59c2aec54ccd143f8755b92b4f6172414dfbe4238469b1e5098e65005a8",
+    "commit": null,
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   },
+   "weiss-1.2": {
+    "binary": "tools/engines/weiss-1.2",
+    "binary_sha256": "44644c6ea96005d0ede68784fa8cdb0393f65949f0a96881982201c22b29e074",
+    "commit": null,
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   },
+   "weiss-1.4": {
+    "binary": "tools/engines/weiss-1.4",
+    "binary_sha256": "54a29905965bea2f5315a20dda4f0b7982ffd75d37b826816a30b8caf11bdc70",
+    "commit": null,
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   }
+  },
+  "book": "8moves_v3.pgn",
+  "book_sha256": "5835239f88cc2c7511b177c32392a69f3ede21819cf0616f80a7f907cd21d17e",
+  "tc": "10+0.1",
+  "nodes": null,
+  "rounds": 25,
+  "hash_mb": 16,
+  "threads": 1,
+  "concurrency": 3,
+  "seed": 21
+ },
+ "seconds": 3319,
+ "result": {
+  "games": 300,
+  "wins": 108,
+  "draws": 101,
+  "losses": 91,
+  "pentanomial": [
+   16,
+   35,
+   38,
+   38,
+   23
+  ],
+  "abnormal_endings": {},
+  "abnormal_losses_by_dev": {},
+  "statistics": {
+   "pairs": 150,
+   "score": 0.5283,
+   "elo": 19.7091,
+   "elo_low": -14.5256,
+   "elo_high": 54.3318,
+   "nelo": 22.6297,
+   "nelo_error": 39.316,
+   "los": 0.8704
+  },
+  "warnings": [],
+  "verdict": "played",
+  "complete": true,
+  "finished": "2026-12-24T03:37:28Z"
+ }
+}

@@ -7,6 +7,26 @@ are a maximum-likelihood fit with the opponents fixed at their CCRL values
 (`tools/gauntlet/rate.py`). Error bars are 95% and include the anchors' own
 published errors.
 
+## 2026-12-24 — 2.0 in development (da10032, hand-written evaluation)
+
+10+0.1 on a 4-core cloud Xeon, 3 concurrent, 50 games per opponent. Registered in `experiments/cloud-gauntlet.json`
+before the games; record in `experiments/results/cloud-gauntlet-games.json`.
+
+| Opponent | CCRL Blitz | W-D-L | Score | Perf |
+|---|---|---|---|---|
+| Stash 25.0 | 2932 | 35-13-2 | 83.0% | 3207 |
+| Weiss 1.2 | 3055 | 22-19-9 | 63.0% | 3147 |
+| Stash 28.0 | 3082 | 20-18-12 | 58.0% | 3138 |
+| Stash 30.0 | 3153 | 18-24-8 | 60.0% | 3223 |
+| Weiss 1.4 | 3254 | 6-13-31 | 25.0% | 3063 |
+| Stash 33.0 | 3273 | 7-14-29 | 28.0% | 3109 |
+
+- All 300 games: **3148 ± 42**. No crash, time loss or illegal move.
+- One core was left free, but the browser board was developed and tested on the same machine during the match, which may
+  have disturbed some games of either side.
+- The opponents' strength at this faster time control and on this machine may differ from their CCRL rating. The error bar
+  does not include that.
+
 ## 2026-11-26 — M2 HCE baseline (609cdac, Texel gen 1)
 
 10+0.1 on the Apple M4, 8 concurrent, 8moves_v3 openings, 200 games per opponent.
