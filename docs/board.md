@@ -12,7 +12,7 @@ search, compiled to WebAssembly and run in a Web Worker. Nothing is installed an
   played on against the engine.
 - **Review** of a finished game: see [review.md](review.md).
 - **Settings**: legal moves for the selected piece, for all pieces at once, or off; eight boards; four piece sets;
-  coordinates, animation speed, sounds, last-move highlight, evaluation bar, automatic queen, resign confirmation.
+  coordinates, animation speed, sounds, last-move highlight, evaluation bar (analysis and review only), automatic queen, resign confirmation.
 
 Tap or drag to move. Right-click and drag draws an arrow, a right-click circles a square (`Shift` red, `Alt` blue).
 

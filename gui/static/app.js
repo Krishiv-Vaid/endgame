@@ -139,7 +139,7 @@ function makeMove(move, dragged = false) {
   if (!rec) return;
   state.hint = null;
   s.view = s.game.moves.length;
-  moveSound(rec, s.game.pos);
+  moveSound(rec);
   save();
   render(dragged ? rec.to : -1);
   if (isOver()) showGameOver();
@@ -253,7 +253,7 @@ function analysisMove(move, dragged) {
     if (!s.game.play(move)) return;
   }
   s.view++;
-  moveSound(s.game.moves[s.view - 1], s.game.positions[s.view]);
+  moveSound(s.game.moves[s.view - 1]);
   save();
   render(dragged ? move.to : -1);
 }
@@ -399,7 +399,8 @@ function renderCards() {
 }
 
 function renderEval() {
-  document.body.classList.toggle('no-eval', !settings.evalBar);
+  // Never while playing: the bar would give away how the game stands.
+  document.body.classList.toggle('no-eval', state.mode !== 'analysis' || !settings.evalBar);
   const res = atLive() ? result() : null;
   if (res?.reason === 'checkmate') drawEvalBar($('evalBar'), res.result === '1-0' ? 1e5 : -1e5, cur().flipped, res.result);
   else if (res?.result === '1/2-1/2') drawEvalBar($('evalBar'), 0, cur().flipped, '½');
@@ -519,7 +520,7 @@ function goTo(ply) {
   const s = cur();
   ply = Math.max(0, Math.min(s.game.moves.length, ply));
   if (ply === s.view) return;
-  if (ply > 0 && Math.abs(ply - s.view) === 1) moveSound(s.game.moves[ply - 1], s.game.positions[ply]);
+  if (ply > 0 && Math.abs(ply - s.view) === 1) moveSound(s.game.moves[ply - 1]);
   s.view = ply;
   render();
 }

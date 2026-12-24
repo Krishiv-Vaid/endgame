@@ -18,7 +18,8 @@ About 3148 ± 42 on the CCRL Blitz scale (300 games); the build before 1.0 had 2
 - Match scripts reported crashed matches as finished.
 
 **Board and extension**
-- New design with one board shared by the website and the extension: new piece art, piece animation, arrows, sounds.
+- New design with one board shared by the website and the extension: new piece art, piece animation, arrows, soft wooden
+  move sounds. The evaluation bar appears in analysis and review, never while playing.
 - Analysis mode with three live engine lines, for both sides, from a FEN or PGN.
 - Game review on the website too, with an evaluation graph, key moments and three depths.
 - Settings window: legal moves for one or all pieces, eight boards, four piece sets and more.

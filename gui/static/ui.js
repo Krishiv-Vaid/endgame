@@ -116,9 +116,9 @@ export function captures(initial, pos) {
 
 // ----- Sound, clipboard, messages -----
 
-export function moveSound(move, after) {
+export function moveSound(move) {
   if (!settings.sound || !move) return;
-  const kind = after.inCheck() ? 'check' : move.captured ? 'capture' : move.flag === 'castle' ? 'castle' : 'move';
+  const kind = move.captured ? 'capture' : move.flag === 'castle' ? 'castle' : 'move';
   try { sfx.play(kind); } catch { /* audio unavailable */ }
 }
 document.addEventListener('pointerdown', () => { if (settings.sound) sfx.unlock(); }, { capture: true });

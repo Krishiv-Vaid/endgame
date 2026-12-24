@@ -65,7 +65,7 @@ const ROWS = [
   ['animation', 'Piece animation', '', { off: 'Off', fast: 'Fast', normal: 'Normal', slow: 'Slow' }],
   ['sound', 'Sounds'],
   ['Engine'],
-  ['evalBar', 'Evaluation bar'],
+  ['evalBar', 'Evaluation bar', 'In analysis and game review'],
   ['engineLine', 'Engine line during a game'],
 ];
 

@@ -44,9 +44,11 @@ const setting = async (p, key, value) => {
 async function play(browser, base) {
   const p = watch(await (await browser.newContext({ viewport: { width: 1360, height: 820 } })).newPage());
   await p.goto(base);
+  assert.ok(await p.locator('#evalBar').isHidden(), 'no evaluation bar before a game');
   await p.click('[data-level="1"]');
   await p.click('#setupPane button[type=submit]');
   await p.waitForSelector('text=Your move');
+  assert.ok(await p.locator('#evalBar').isHidden(), 'no evaluation bar during a game');
 
   // Legal moves: none, of one piece, of all pieces.
   assert.equal(await p.locator('.b-marks i').count(), 0);
@@ -103,6 +105,7 @@ async function play(browser, base) {
   await p.keyboard.press('f');
   await click(p, 'c2', true); await click(p, 'c4', true);
   assert.equal((await moves(p)).length, 3);
+  assert.ok(await p.locator('#evalBar').isVisible(), 'evaluation bar in analysis');
   // Loading a game while the start position is analysed must not report the cancelled search as an error.
   await p.keyboard.press('Home');
   await p.waitForTimeout(300);

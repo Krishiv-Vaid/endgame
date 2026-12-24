@@ -314,7 +314,7 @@ function go(view) {
   if (!state.info) return;
   view = Math.max(0, Math.min(game().moves.length, view));
   if (view === state.view) return;
-  if (view > 0) moveSound(game().moves[view - 1], game().positions[view]);
+  if (view > 0) moveSound(game().moves[view - 1]);
   state.view = view;
   render();
 }
