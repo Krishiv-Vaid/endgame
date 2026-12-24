@@ -28,6 +28,9 @@ export class Board {
     el.addEventListener('pointerup', (e) => this.up(e));
     el.addEventListener('pointercancel', () => this.cancelDrag());
     el.addEventListener('contextmenu', (e) => e.preventDefault());
+    // The right-click that cancels a drag may be off the board: no browser menu there either.
+    document.addEventListener('contextmenu', (e) => { if (this.cancelled) e.preventDefault(); });
+    document.addEventListener('pointerdown', () => { this.cancelled = false; }, { capture: true });
     onSettings(() => this.render(true));
   }
 
@@ -243,6 +246,8 @@ export class Board {
     }
     const d = this.drag;
     if (!d) return;
+    // A second button pressed while the first is held arrives here, not as a pointerdown.
+    if (e.buttons & 2) { this.cancelled = true; this.deselect(); return; }
     if (!d.active && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return;
     if (!d.active) { d.active = true; d.el.classList.add('dragging'); }
     const r = this.el.getBoundingClientRect();
@@ -329,3 +334,4 @@ export class Board {
   }
 }
 Board.prototype.hover = -1;
+Board.prototype.cancelled = false;

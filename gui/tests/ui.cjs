@@ -61,6 +61,23 @@ async function play(browser, base) {
   assert.equal(await p.locator('.b-marks i').count(), 2);
   await click(p, 'e5'); // not legal: deselects
   assert.equal((await moves(p)).length, 0);
+  // Right-click while holding a piece: it goes back and is not selected, wherever the pointer is.
+  for (const away of ['e4', null]) {
+    const home = await p.locator('.b-piece').evaluateAll((l) => l.map((x) => x.style.transform));
+    await p.mouse.move(...await square(p, 'e2'));
+    await p.mouse.down();
+    if (away) await p.mouse.move(...await square(p, away), { steps: 4 });
+    else await p.mouse.move(5, 400, { steps: 4 });
+    assert.equal(await p.locator('.b-piece.dragging').count(), 1);
+    await p.mouse.down({ button: 'right' });
+    assert.equal(await p.locator('.b-piece.dragging').count(), 0);
+    assert.equal(await p.locator('.b-marks i').count(), 0);
+    assert.deepEqual(await p.locator('.b-piece').evaluateAll((l) => l.map((x) => x.style.transform)), home);
+    await p.mouse.up({ button: 'right' });
+    await p.mouse.up();
+    assert.equal((await moves(p)).length, 0);
+    assert.equal(await p.locator('.b-arrows g').count(), 0);
+  }
   await setting(p, 'legal', 'all');
   assert.equal(await p.locator('.b-marks i').count(), 16);
   assert.equal(await p.locator('.b-hl .mover').count(), 10);
