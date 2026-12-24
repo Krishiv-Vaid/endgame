@@ -1,0 +1,78 @@
+# Endgame on Lichess, through lichess-bot. Setup: docs/lichess-bot.md
+#
+# There is no token here on purpose. lichess-bot reads it from the environment
+# variable LICHESS_BOT_TOKEN. Never write it into this file.
+url: "https://lichess.org/"
+
+engine:
+  dir: "./engines/"
+  name: "endgame"
+  protocol: "uci"
+  ponder: false                 # keeps a fanless machine cooler
+  silence_stderr: false
+
+  draw_or_resign:
+    resign_enabled: false
+    offer_draw_enabled: true
+    offer_draw_score: 0
+    offer_draw_moves: 10
+    offer_draw_pieces: 10
+
+  # No opening books, cloud analysis or online tablebases: every move is the engine's own.
+  polyglot:
+    enabled: false
+  online_moves:
+    chessdb_book:
+      enabled: false
+    lichess_cloud_analysis:
+      enabled: false
+    lichess_opening_explorer:
+      enabled: false
+    online_egtb:
+      enabled: false
+
+  uci_options:
+    Threads: 2
+    Hash: 256
+    Move Overhead: 100
+
+move_overhead: 1000             # milliseconds kept back per move for the network
+abort_time: 30
+max_takebacks_accepted: 0
+quit_after_all_games_finish: true  # Ctrl-C finishes the current game first
+
+challenge:
+  concurrency: 1                # one game at a time
+  games_reserved_for_humans: 0
+  sort_by: "first"
+  preference: "human"
+  accept_bot: true
+  only_bot: false
+  min_base: 180                 # 3 minutes to 30 minutes each
+  max_base: 1800
+  min_increment: 0
+  max_increment: 20
+  variants:
+    - standard
+  time_controls:
+    - blitz
+    - rapid
+    - classical
+  modes:
+    - casual                    # add "- rated" only once casual games run without trouble
+  max_recent_bot_challenges: 2
+  recent_bot_challenge_age: 3600
+  max_simultaneous_games_per_user: 1
+
+greeting:
+  hello: "Hi {opponent}! I'm Endgame, a chess engine. Good luck!"
+  goodbye: "Good game!"
+  hello_spectators: "Endgame is a chess engine written from scratch: github.com/Krishiv-Vaid/endgame"
+  goodbye_spectators: "Thanks for watching!"
+
+pgn_directory: "game_records"
+pgn_file_grouping: "all"
+
+matchmaking:
+  allow_matchmaking: false      # never challenges anyone by itself
+  challenge_mode: "casual"

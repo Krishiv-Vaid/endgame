@@ -89,8 +89,8 @@ python3 tools/endgame.py sprt HEAD v1.0 --id my-test --profile quick
 | [The board](docs/board.md) | [Architecture](docs/architecture.md) | [Rating history](docs/rating-history.md) |
 | [Game review](docs/review.md) | [Search](docs/search.md) | [Changelog](CHANGELOG.md) |
 | [The engine](docs/usage.md) | [Neural network](docs/nnue.md) | [Progress log](PROGRESS.md) |
-| [Security](SECURITY.md) | [Training](docs/training.md) | [Research](research/README.md) |
-| [Contributing](CONTRIBUTING.md) | [Testing](docs/testing.md) | [Runs waiting for a bigger machine](LOCAL_RUN_QUEUE.md) |
+| [On Lichess](docs/lichess-bot.md) | [Training](docs/training.md) | [Research](research/README.md) |
+| [Contributing](CONTRIBUTING.md), [security](SECURITY.md) | [Testing](docs/testing.md) | [Runs waiting for a bigger machine](LOCAL_RUN_QUEUE.md) |
 
 ## Next
 
