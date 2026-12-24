@@ -18,7 +18,7 @@ RECORD = ROOT / "experiments/results/levels.json"
 # level, opponent (another level or an engine), games
 PLAN = [
     (1, 2, 200), (1, 3, 100), (2, 3, 200), (3, 4, 100),
-    (3, "stash-9.0.1", 100), (4, "stash-9.0.1", 60), (4, "stash-11.0.1", 80),
+    (3, "stash-11.0.1", 100), (4, "stash-11.0.1", 80), (4, "stash-13.0.1", 60),
     (5, "stash-11.0.1", 60), (5, "stash-13.0.1", 80), (5, "stash-17.0", 40),
     (6, "stash-17.0", 60), (6, "stash-21.0", 80),
     (7, "stash-25.0", 30), (7, "stash-28.0", 30), (7, "stash-30.0", 30),
@@ -29,8 +29,7 @@ PLAN = [
 def player(who):
     if isinstance(who, int):  # the clock is ignored: a level has its own depth or time per move
         return [f"cmd={shutil.which('node')}", f"args={HERE / 'level.mjs'} {who}", f"name=level-{who}", "tc=600+10", "timemargin=1000"]
-    # Stash 9 regularly oversteps its clock by about 0.2 s.
-    return [f"cmd={ROOT / 'tools/engines' / who}", f"name={who}", "tc=10+0.1", f"timemargin={500 if who == 'stash-9.0.1' else 100}"]
+    return [f"cmd={ROOT / 'tools/engines' / who}", f"name={who}", "tc=10+0.1", "timemargin=100"]
 
 
 def play(level, opp, games):
@@ -67,7 +66,10 @@ def rate():
         if line and line[0] != "#":
             n, v, _, r, *_ = line.split(",")
             anchors[f"{n}-{v}"] = float(r)
-    res = [json.loads(p.read_text()) for p in sorted(OUT.glob("level-*.json"))]
+    res = [json.loads((OUT / f"level-{a}-{b}.json").read_text()) for a, b, _ in PLAN]
+    for m in res:  # a game lost by a hang or a slow machine says nothing about strength
+        if m["bad"] > 0.005 * (m["wins"] + m["draws"] + m["losses"]):
+            sys.exit(f"level {m['level']} - {m['opponent']}: {m['bad']} games did not finish normally; not rated")
     r = {k: 1000.0 for k in range(1, 9)}
     get = lambda who: r[who] if isinstance(who, int) else anchors[who]
     k = math.log(10) / 400
