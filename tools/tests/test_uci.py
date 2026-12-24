@@ -81,6 +81,14 @@ class Protocol(unittest.TestCase):
         self.assertEqual(n, 20)
         self.assertFalse([l for l in list(self.e.lines.queue) if l.startswith("bestmove")])
 
+    def test_no_line_is_sent_twice(self):
+        """Regression: reading a command flushed the output buffer while the search thread wrote to it. Many commands
+        during each search make the two meet (the faulty version repeated hundreds of lines here)."""
+        script = ("position startpos\ngo nodes 20\n" + "debug off\n" * 400) * 700 + "isready\nquit\n"
+        lines = subprocess.run([engine()], input=script, capture_output=True, text=True, timeout=60).stdout.splitlines()
+        self.assertEqual(sum(l.startswith("bestmove") for l in lines), 700)
+        self.assertEqual([a for a, b in zip(lines, lines[1:]) if a == b], [])
+
     def test_empty_and_negative_clocks_still_move(self):
         for clock in ("wtime 0 btime 0", "wtime -50 btime -50", "wtime 1 btime 1 winc 0 binc 0", "movetime 0"):
             t = time.time()

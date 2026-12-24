@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -161,6 +162,10 @@ bool handle_command(UciState& u, const std::string& line) {
     std::string token;
     if (!(is >> token)) return true;
 
+    // These answer without stopping a search, which may be printing too.
+    std::unique_lock<std::mutex> lock(output_mutex(), std::defer_lock);
+    if (token == "uci" || token == "d" || token == "eval" || token == "version") lock.lock();
+
     if (token == "uci") {
         std::cout << "id name " << ENGINE_NAME << ' ' << ENGINE_VERSION << '\n'
                   << "id author " << ENGINE_AUTHOR << '\n'
@@ -215,6 +220,7 @@ bool handle_command(UciState& u, const std::string& line) {
     } else if (token == "perft" || token == "divide") {
         int depth = 1;
         is >> depth;
+        u.engine.stop();
         Position copy = u.pos;
         divide(copy, depth, std::cout, token == "divide");
     } else if (token == "datagen") {
@@ -255,6 +261,7 @@ bool handle_command(UciState& u, const std::string& line) {
     } else if (token == "shardinfo") {
         // shardinfo <file>...: verify every byte; one line per shard, exit code 1
         // from the command line if any is bad.
+        u.engine.stop();
         std::string path;
         std::uint64_t total = 0;
         while (is >> path) {
@@ -283,7 +290,7 @@ bool handle_command(UciState& u, const std::string& line) {
     } else if (token == "debug" || token == "register") {
         // Part of the protocol; nothing to do.
     } else {
-        std::cout << "info string unknown command: " << token << std::endl;
+        print_line("info string unknown command: " + token);
     }
     return true;
 }
@@ -292,6 +299,9 @@ bool handle_command(UciState& u, const std::string& line) {
 
 int uci_main(int argc, char** argv) {
     std::ios::sync_with_stdio(false);
+    // By default every read from cin flushes cout. That flush takes no lock, so
+    // it can collide with the search thread's output and send a line twice.
+    std::cin.tie(nullptr);
     init_all();
     nnue::load_embedded();
     auto u = std::make_unique<UciState>();

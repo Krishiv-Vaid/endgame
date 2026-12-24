@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -150,8 +151,9 @@ private:
     std::atomic<bool> searching_{false};
 };
 
-// Writes one line to stdout. The UCI thread and the search thread both print,
-// so every line goes through this lock.
+// The UCI thread and the search thread both print. Whoever writes to stdout
+// while a search may be running holds this lock; print_line takes it.
+std::mutex& output_mutex();
 void print_line(const std::string& line);
 
 std::string score_to_uci(int v);

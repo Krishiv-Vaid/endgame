@@ -11,7 +11,7 @@
 
 **Fixed**
 - An empty clock (`wtime 0`) started an endless search.
-- Output lines of two threads could mix.
+- Output of two threads could mix, or a line (even `bestmove`) could be sent twice.
 - FEN strings with impossible armies or huge counters could corrupt memory.
 - Match scripts reported crashed matches as finished.
 

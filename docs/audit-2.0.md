@@ -15,6 +15,7 @@ Status: **fixed** = fixed on the 2.0 branch with a test, **open** = known and no
 |---|---|---|
 | `go wtime 0` or a negative clock was read as "no clock" | endless search, certain time loss | fixed |
 | `readyok` and `info` lines were written by two threads without a lock | garbled lines, GUI may miss a reply | fixed |
+| Reading a command flushed the output buffer without a lock while a search wrote to it | a line, even `bestmove`, could be sent twice; a GUI would take the second as the answer to its next question | fixed; found by the puzzle tool, the test repeats it reliably |
 | FEN with, say, 30 queens was accepted | move list overflow | fixed: impossible armies are refused |
 | Huge move counters in a FEN | integer overflow | fixed: clamped |
 | Network scores were not limited | an evaluation could look like a forced mate | fixed |

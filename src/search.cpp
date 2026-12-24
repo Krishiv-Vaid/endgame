@@ -27,9 +27,13 @@ bool bound_cuts(const TTProbe& t, int alpha, int beta) {
 
 }  // namespace
 
-void print_line(const std::string& line) {
+std::mutex& output_mutex() {
     static std::mutex m;
-    std::lock_guard<std::mutex> lock(m);
+    return m;
+}
+
+void print_line(const std::string& line) {
+    std::lock_guard<std::mutex> lock(output_mutex());
     std::cout << line << std::endl;
 }
 
