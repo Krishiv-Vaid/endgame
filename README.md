@@ -20,6 +20,10 @@
 The development version of 2.0 is rated about **3148 ± 42** on the CCRL Blitz scale, measured over 300 games against engines
 with published ratings. It beat version 1.0 by 77 wins to 0, with 1 draw.
 
+That was before its first neural network, which has since beaten the hand-written evaluation 331–171 with 200 draws
+(+81 ± 20 Elo between the two versions). Gains against itself don't carry over in full to other opponents, so the rating
+will be measured again.
+
 | Opponent | CCRL Blitz | Wins | Draws | Losses |
 |---|---|---|---|---|
 | Stash 25 | 2932 | 35 | 13 | 2 |
@@ -69,7 +73,7 @@ cmake --build build
 
 - **Moves:** Bitboards with magic attacks, fully legal generation, Chess960. Checked with perft on 1,086 positions and against python-chess.
 - **Search:** Principal variation search on any number of threads, with null move, late move reductions, singular extensions, ProbCut and learned move ordering. Every technique has a switch, so its value can be measured. [Details](docs/search.md)
-- **Evaluation:** Hand-written, tuned on the engine's own games. Support for a neural network (NNUE) is complete, with code for AVX-512, AVX2, SSE2, NEON and WebAssembly; no network has been trained yet, so none is in use. [Details](docs/nnue.md)
+- **Evaluation:** A small neural network (NNUE) trained only on 100,000 of the engine's own games, with code for AVX-512, AVX2, SSE2, NEON and WebAssembly. The hand-written evaluation that taught it is still available. [Details](docs/nnue.md)
 - **Lab:** One resumable command line for self-play, training, matches and tuning. Each result names its engines, book, seed and machine. [Details](docs/testing.md)
 
 ```sh
@@ -90,7 +94,7 @@ python3 tools/endgame.py sprt HEAD v1.0 --id my-test --profile quick
 
 ## Next
 
-- Train the first network, and make it the default if it wins its match
+- A new rating with the network, then a second network from its own games
 - Tune the search constants, which are still first guesses
 - Endgame tablebases (Syzygy) and profile-guided releases
 - Release 2.0

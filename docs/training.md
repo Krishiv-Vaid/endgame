@@ -7,7 +7,7 @@ Everything is learned from this engine's own games. No other engine's games, eva
 | Generation | What it is |
 |---|---|
 | gen000 | the hand-written evaluation |
-| gen001 | first network, trained on games played and scored by gen000 |
+| gen001 | first network, trained on games played and scored by gen000; default since 2026-12-24 |
 | gen*N* | trained on games played by the best network so far |
 
 A network becomes the default only after winning a sequential test against the current best, with the same binary, the

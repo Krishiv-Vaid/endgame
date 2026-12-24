@@ -10,10 +10,10 @@ project stands.
 |---|---|
 | Release | v1.0 (engine of 378fb71, bench 5004669 at depth 6), also the fallback |
 | In development | 2.0, on `main` |
-| Best verified build | 3c08524 with the hand-written evaluation (77-1-0 against v1.0 at 8+0.08) |
-| Bench | 3253787 (depth 12) |
-| Latest gauntlet Elo | **3148 ± 42** CCRL Blitz (300 games, cloud, 2026-12-24); before v1.0 it was 2045 ± 26 |
-| Default net | none yet; the hand-written evaluation is in use |
+| Best verified build | d17402a with network gen001 (+80.6 [+61.3, +100.4] Elo against the same build with the hand-written evaluation) |
+| Bench | 3537136 (depth 12) with gen001; 3253787 with `EvalFile hce` |
+| Latest gauntlet Elo | **3148 ± 42** CCRL Blitz (300 games, cloud, 2026-12-24); measured before the network; before v1.0 it was 2045 ± 26 |
+| Default net | gen001: (768 -> 256)x2 -> 1, SCReLU, 9.0 M positions |
 
 ## Releases
 
@@ -31,8 +31,8 @@ project stands.
 - [x] **M4 — Search improvements**: done as one rewrite tested as a whole (77-1-0 against v1.0) instead of one SPRT per
   feature, because the gain was far beyond doubt; the value of each technique is measured by ablation afterwards
   (`research/ablation`). The constants are untuned: `local-tune-lmr`.
-- [ ] **M5 — NNUE + self-play loop**: network code, trainer and self-play work; generation 1 (`experiments/gen001.json`) is in progress
-- [ ] **M6 — Polish to 3200+** → release `v2.0`. At 3148 ± 42 without a network, 3200 is close but not reached.
+- [ ] **M5 — NNUE + self-play loop**: network code, trainer and self-play work; generation 1 passed its test and is the default; generation 2 is `local-gen002`
+- [ ] **M6 — Polish to 3200+** → release `v2.0`. 3148 ± 42 was measured without the network; not rated since.
 
 ## Elo log
 
@@ -58,8 +58,18 @@ From here on every test is a record in `experiments/results/` (`python3 tools/en
 | ablation-ContHistory | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +117 =125 -158, pentanomial [28, 49, 69, 44, 10], Elo -35.7 [-62.5, -9.4] |
 | ablation-CorrHistory | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +120 =136 -144, pentanomial [22, 51, 68, 47, 12], Elo -20.9 [-47.0, +5.0] |
 | ablation-TtEval | 2026-12-24 | match | 20000 nodes | PLAYED: 400 games, +124 =132 -144, pentanomial [27, 43, 68, 47, 15], Elo -17.4 [-44.9, +9.9] |
+| gen001-sprt | 2026-12-24 | sprt | 8+0.08 | PASSED: 702 games, +331 =200 -171, pentanomial [6, 52, 137, 88, 68], Elo +80.6 [+61.3, +100.4], LLR 2.945 in [-2.944, 2.944] for nElo [0.0, 5.0] |
 
 ## Notes and measurements
+
+### M5 — first network (2026-12-24, cloud)
+
+- Data: 100,000 games, 9,015,548 positions, made by one engine binary. Its files name the commit `ed10f3f`; after commit
+  messages were rewritten the same source is `8fca2d9`. The two play identical games (checked on 1,000 games).
+- Training: 20 epochs in 36 min on 4 cores; best epoch 17. Validation loss was flat from about epoch 8 while the training
+  loss kept falling, so more data is likely to help more than longer training.
+- The SPRT stopped at 702 games. An Elo from a test that stops early is somewhat too high.
+- Open: the win/draw/loss fit (`UCI_ShowWDL`) and the level ratings were made with the hand-written evaluation.
 
 ### M1 — move generation (2026-11-25, Apple M4, single thread, Release, `-mcpu=native`)
 

@@ -18,6 +18,7 @@ out, and refuses a match in which more than 2% of them ended that way. Counting 
 would move no rating by more than one point.
 
 **Limits.**
+- Measured with the hand-written evaluation, before the first network became the default. Every level is likely to differ now.
 - Random moves and a fixed depth are unlike anything on the CCRL list, so levels 1 to 3 are the least certain. They have no
   rated opponent of their own, and matches between versions of one engine tend to exaggerate differences.
 - These are ratings among engines. They are not Chess.com, Lichess or FIDE ratings.

@@ -1,0 +1,41 @@
+{
+ "id": "gen001-data",
+ "kind": "generate",
+ "created": "2026-12-24T12:57:53Z",
+ "source": {
+  "commit": "d17402a140ca91e748bd410d3d94b8d35dfa1448",
+  "dirty": false
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "logical_cores": 4,
+  "fast_cores": 4,
+  "ram_gb": 15.7,
+  "os": "Linux 6.18.44-fc-v5705",
+  "arch": "x86_64",
+  "python": "3.13.18"
+ },
+ "fastchess": null,
+ "settings": {
+  "engine_sha256": "33e61ac9d83106b6f21f1fb95b334e313a96d8adf0971e0534156a80d510ba61",
+  "teacher": "gen000",
+  "teacher_sha256": null,
+  "games": 100000,
+  "per_shard": 1000,
+  "nodes": 2500,
+  "seed": 20261224
+ },
+ "seconds": 1460,
+ "result": {
+  "shards": 100,
+  "positions": 9015548,
+  "games": 100000,
+  "engines": [
+   "ed10f3f4a4b1"
+  ],
+  "teacher_hashes": [
+   "0"
+  ],
+  "bytes": 360634720
+ }
+}

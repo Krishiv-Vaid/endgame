@@ -1,16 +1,16 @@
 {
- "best": "gen000",
+ "best": "gen001",
  "networks": {
   "gen000": {
    "kind": "hand-written evaluation",
    "sha256": null,
-   "status": "best"
+   "status": "superseded"
   },
   "gen001": {
    "kind": "nnue",
    "architecture": "(1x768 -> 256)x2 -> 1, SCReLU",
    "sha256": "2ad0d26c0c13c3700c96e78fac46d4f180db48e0544080c509504c777fc9f338",
-   "status": "candidate",
+   "status": "best",
    "registered": "2026-12-24T13:59:18Z",
    "train_run": "gen001-net",
    "data": {
@@ -64,6 +64,31 @@
    "source": {
     "commit": "d17402a140ca91e748bd410d3d94b8d35dfa1448",
     "dirty": false
+   },
+   "promoted": "2026-12-24T15:16:35Z",
+   "evidence": {
+    "sprt_run": "gen001-sprt",
+    "against": "gen000",
+    "engine_commit": "d17402a140ca",
+    "time_control": "8+0.08",
+    "games": 702,
+    "pentanomial": [
+     6,
+     52,
+     137,
+     88,
+     68
+    ],
+    "elo": 80.6032,
+    "elo_95": [
+     61.3333,
+     100.3734
+    ],
+    "llr": 2.945,
+    "nelo_bounds": [
+     0.0,
+     5.0
+    ]
    }
   }
  }

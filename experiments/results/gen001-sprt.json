@@ -1,0 +1,98 @@
+{
+ "id": "gen001-sprt",
+ "kind": "sprt",
+ "created": "2026-12-24T13:59:31Z",
+ "source": {
+  "commit": "d17402a140ca91e748bd410d3d94b8d35dfa1448",
+  "dirty": false
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "logical_cores": 4,
+  "fast_cores": 4,
+  "ram_gb": 15.7,
+  "os": "Linux 6.18.44-fc-v5705",
+  "arch": "x86_64",
+  "python": "3.13.18"
+ },
+ "fastchess": "fastchess alpha 1.8.3 20261221-ae8f4a8",
+ "settings": {
+  "players": {
+   "dev": {
+    "binary": "tools/engines/endgame-d17402a",
+    "binary_sha256": "b4aba5b23463eb5114cde58c10d5846b6114fc866ca7ab083bf1cd2ce0579a96",
+    "commit": "d17402a140ca",
+    "net": "networks/gen001.nnue",
+    "net_sha256": "2ad0d26c0c13c3700c96e78fac46d4f180db48e0544080c509504c777fc9f338",
+    "options": {}
+   },
+   "base": {
+    "binary": "tools/engines/endgame-d17402a",
+    "binary_sha256": "b4aba5b23463eb5114cde58c10d5846b6114fc866ca7ab083bf1cd2ce0579a96",
+    "commit": "d17402a140ca",
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   }
+  },
+  "book": "UHO_Lichess_4852_v1.epd",
+  "book_sha256": "7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a",
+  "tc": "8+0.08",
+  "nodes": null,
+  "rounds": 10000,
+  "hash_mb": 16,
+  "threads": 1,
+  "concurrency": 4,
+  "seed": 2,
+  "sprt": {
+   "elo0": 0.0,
+   "elo1": 5.0,
+   "alpha": 0.05,
+   "beta": 0.05
+  }
+ },
+ "seconds": 4616,
+ "result": {
+  "games": 702,
+  "wins": 331,
+  "draws": 200,
+  "losses": 171,
+  "pentanomial": [
+   6,
+   52,
+   137,
+   88,
+   68
+  ],
+  "abnormal_endings": {},
+  "abnormal_losses_by_dev": {},
+  "statistics": {
+   "pairs": 351,
+   "score": 0.614,
+   "elo": 80.6032,
+   "elo_low": 61.3333,
+   "elo_high": 100.3734,
+   "nelo": 110.1116,
+   "nelo_error": 25.7017,
+   "los": 1.0
+  },
+  "warnings": [],
+  "sprt": {
+   "elo0": 0.0,
+   "elo1": 5.0,
+   "alpha": 0.05,
+   "beta": 0.05,
+   "model": "normalized",
+   "llr": 2.945,
+   "bounds": [
+    -2.944,
+    2.944
+   ],
+   "accepted": "H1",
+   "fastchess_accepted": "H1"
+  },
+  "verdict": "passed",
+  "complete": true,
+  "finished": "2026-12-24T15:16:27Z"
+ }
+}

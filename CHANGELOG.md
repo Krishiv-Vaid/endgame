@@ -2,14 +2,15 @@
 
 ## 2.0 (in development, not released)
 
-About 3148 ± 42 on the CCRL Blitz scale (300 games); the build before 1.0 had 2045 ± 26.
+About 3148 ± 42 on the CCRL Blitz scale (300 games), measured before the network; the build before 1.0 had 2045 ± 26.
 
 **Playing strength**
 - New search: null move, late move reductions, futility and history pruning, razoring, ProbCut, singular extensions,
   history heuristics, correction history, aspiration windows. Every technique is a switch.
 - `Threads` works (Lazy SMP), `MultiPV` works, better use of the clock.
 - Neural evaluation: networks with king buckets, mirroring and output buckets, AVX-512/AVX2/SSE2/NEON and WebAssembly
-  SIMD, built into the binary. The hand-written evaluation stays available with `EvalFile hce`.
+  SIMD, built into the binary. The first network, trained on 100,000 games of the engine against itself, is the default:
+  +81 ± 20 Elo against the hand-written evaluation (702 games at 8+0.08). The hand-written evaluation stays available with `EvalFile hce`.
 
 **Fixed**
 - An empty clock (`wtime 0`) started an endless search.
