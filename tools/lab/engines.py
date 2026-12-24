@@ -137,7 +137,8 @@ class Player:
         parts += [f"{k}={v}" for k, v in self.options.items()]
         return f"{self.name} ({', '.join(parts)})"
 
-    def fastchess(self) -> list[str]:
+    def fastchess(self, common: dict) -> list[str]:
+        """`common` options apply unless this player sets its own (fastchess's -each would override them)."""
         return ["-engine", f"cmd={rel(self.binary)}", f"name={self.name}",
                 *([f"args={' '.join(self.args)}"] if self.args else []),
-                *(f"option.{k}={v}" for k, v in self.uci_options().items())]
+                *(f"option.{k}={v}" for k, v in {**common, **self.uci_options()}.items())]

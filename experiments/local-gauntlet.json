@@ -1,0 +1,14 @@
+{
+ "id": "local-gauntlet",
+ "title": "Rating against engines with CCRL ratings",
+ "where": "local",
+ "question": "What is the rating of the default build on the CCRL Blitz scale?",
+ "hypothesis": "None: this is a measurement.",
+ "decision": "The result, with its error bar, is the only rating the README may state.",
+ "steps": [
+  "gauntlet HEAD stash-25.0 stash-28.0 stash-30.0 stash-33.0 weiss-1.2 weiss-1.4 --id {id}-games --rounds 250 --tc 10+0.1 --seed 12"
+ ],
+ "return": [
+  "the zip written by: endgame.py export local-gauntlet-games --zip local-gauntlet.zip"
+ ]
+}

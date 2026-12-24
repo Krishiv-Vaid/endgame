@@ -327,7 +327,8 @@ def options(pairs: list[str]) -> dict:
 
 
 def match_common(a, run_kind: str, players: list[Player], rounds: int, sprt: dict | None) -> int:
-    a.concurrency = a.concurrency or max(1, default_threads() // a.threads)
+    most = max(int(p.options.get("Threads", a.threads)) for p in players)
+    a.concurrency = a.concurrency or max(1, default_threads() // most)
     book = match.book_path(a.book)
     tc = None if a.nodes else a.tc
     settings = match.settings_of(players, book, tc=tc, nodes=a.nodes, rounds=rounds, hash_mb=a.hash, threads=a.threads,
@@ -338,11 +339,11 @@ def match_common(a, run_kind: str, players: list[Player], rounds: int, sprt: dic
     vs = " vs ".join(p.describe() for p in players)
     go = confirm_plan(a, [
         f"work       {vs}", f"games      {'up to ' if sprt else ''}{games:,} at {tc or str(a.nodes) + ' nodes'}, "
-        f"{a.concurrency} at a time, {a.threads} thread(s), {a.hash} MB hash, book {book.name}, seed {a.seed}",
+        f"{a.concurrency} at a time, {most} thread(s), {a.hash} MB hash, book {book.name}, seed {a.seed}",
         *([f"test       normalised Elo {sprt['elo0']} against {sprt['elo1']}, alpha {sprt['alpha']}, beta {sprt['beta']}"]
           if sprt else []),
         f"estimate   {'at most ' if sprt else ''}{duration(est) if est else 'unknown'}"], run)
-    if a.concurrency * a.threads > machine()["logical_cores"]:
+    if a.concurrency * most > machine()["logical_cores"]:
         raise LabError("more engine threads than cores: results would be meaningless")
     if not go:
         if run.done:
@@ -439,15 +440,35 @@ def expand(e: dict, smoke: bool) -> list[list[str]]:
     return [shlex.split(s.replace("{id}", run_id)) for s in e["steps"]]
 
 
+def pin(argv: list[str], sha: str) -> list[str]:
+    """Replaces HEAD by a commit, so that later commits don't change an experiment halfway."""
+    out = [sha if x == "HEAD" else x for x in argv]
+    return out + ["--engine", sha] if argv[0] in ("generate", "train", "tune") and "--engine" not in argv else out
+
+
 def cmd_research_run(a) -> int:
     e = experiment(a.experiment)
     say(f"{e['title']}\nquestion   {e['question']}\nhypothesis {e['hypothesis']}\ndecision   {e['decision']}\n")
     steps = expand(e, a.smoke)
+    head = RUNS / f"{'smoke-' if a.smoke else ''}{e['id']}.commit"
+    sha = head.read_text().strip() if head.exists() else git_state()["commit"][:7]
+    if not a.dry_run:
+        RUNS.mkdir(exist_ok=True)
+        head.write_text(sha + "\n")
+    steps = [pin(s, sha) for s in steps]
     for i, argv in enumerate(steps, 1):
         say(f"=== step {i} of {len(steps)}: {' '.join(argv)}")
         if a.smoke and argv[0] in ("register", "promote"):
             say("skipped: a smoke run changes no records")
             continue
+        run = RUNS / argv[argv.index("--id") + 1] / "run.json" if "--id" in argv else None
+        if run and run.exists() and read_json(run)["status"] == "completed":
+            verdict = read_json(run.with_name("result.json")).get("verdict")
+            say(f"already completed{f': {verdict}' if verdict else ''}")
+            if verdict in (None, "passed", "played") or a.smoke:
+                continue
+            say(f"stopped at step {i}: the hypothesis was not confirmed")
+            return 3
         code = main(argv, smoke=a.smoke, dry=a.dry_run)
         if a.smoke and code == 3:
             say("(the outcome of a smoke test means nothing; going on)")
@@ -672,6 +693,8 @@ def main(argv: list[str] | None = None, smoke: bool = False, dry: bool = False) 
         argv += [x for k, v in group.items() for x in (f"--{k.replace('_', '-')}", str(v))]
     a = parser().parse_args(argv)
     a.argv = argv
+    if a.command in PLANNED and not dry:
+        a.argv = pin(argv, output(["git", "rev-parse", "--short=7", "HEAD"]).strip())
     if dry:
         a.dry_run = True
         if a.command not in PLANNED:

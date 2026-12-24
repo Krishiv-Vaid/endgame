@@ -202,6 +202,16 @@ class Runs(TempDirTest):
 
 
 class Experiments(unittest.TestCase):
+    def test_head_is_pinned(self):
+        self.assertEqual(cli.pin(["sprt", "HEAD", "abc"], "123"), ["sprt", "123", "abc"])
+        self.assertEqual(cli.pin(["train", "--id", "x"], "123"), ["train", "--id", "x", "--engine", "123"])
+        self.assertEqual(cli.pin(["generate", "--engine", "HEAD"], "123"), ["generate", "--engine", "123"])
+
+    def test_a_players_own_option_beats_the_common_one(self):
+        p = Player("dev", engine(), options={"Threads": "4"})
+        args = p.fastchess({"Hash": 16, "Threads": 1})
+        self.assertEqual([x for x in args if "Threads" in x], ["option.Threads=4"])
+
     def test_every_step_of_every_experiment_parses(self):
         for p in sorted((ROOT / "experiments").glob("*.json")):
             with self.subTest(p.name):

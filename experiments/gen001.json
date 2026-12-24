@@ -1,0 +1,20 @@
+{
+ "id": "gen001",
+ "title": "First network against the hand-written evaluation",
+ "where": "cloud",
+ "question": "Does a small network trained on 100,000 games of the hand-written evaluation beat it at equal time?",
+ "hypothesis": "Yes: normalised Elo above 5 at 8+0.08, although the network is slower per node.",
+ "decision": "H1 accepted: gen001 becomes the default network. Otherwise the hand-written evaluation stays.",
+ "steps": [
+  "generate --id {id}-data --engine ed10f3f --teacher gen000 --games 100000 --per-shard 1000 --nodes 2500 --seed 20261224",
+  "train --id {id}-net --data-run {id}-data --hidden 256 --epochs 20 --batch 16384 --seed 1",
+  "register gen001 {id}-net",
+  "sprt HEAD HEAD --id {id}-sprt --dev-net gen001 --base-net gen000 --bounds gainer --tc 8+0.08 --max-rounds 10000 --seed 2",
+  "promote gen001 {id}-sprt"
+ ],
+ "return": [
+  "experiments/results/gen001-*.json",
+  "networks/registry.json",
+  "networks/default.nnue"
+ ]
+}

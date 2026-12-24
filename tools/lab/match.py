@@ -86,9 +86,8 @@ def play(run: Run, players: list[Player], *, tc: str | None, nodes: int | None, 
     else:
         pgn.unlink(missing_ok=True)  # games of a session that died before its first save
         fmt = "epd" if book.suffix == ".epd" else "pgn"
-        cmd = [FASTCHESS, *(a for p in players for a in p.fastchess()),
-               "-each", *([f"tc={tc}"] if tc else ["tc=inf", f"nodes={nodes}"]), f"option.Hash={hash_mb}",
-               f"option.Threads={threads}",
+        cmd = [FASTCHESS, *(a for p in players for a in p.fastchess({"Hash": hash_mb, "Threads": threads})),
+               "-each", *([f"tc={tc}"] if tc else ["tc=inf", f"nodes={nodes}"]),
                "-openings", f"file={rel(book)}", f"format={fmt}", "order=random", "-srand", str(seed),
                "-rounds", str(rounds), "-games", "2", "-repeat", "-recover", "-concurrency", str(concurrency),
                *(["-tournament", "gauntlet", "-seeds", "1"] if len(players) > 2 else []),

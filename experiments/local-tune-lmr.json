@@ -1,0 +1,14 @@
+{
+ "id": "local-tune-lmr",
+ "title": "Tuning the reduction and pruning constants",
+ "where": "local",
+ "question": "Can SPSA find better values for the untuned search constants?",
+ "hypothesis": "Yes: the suggested values gain normalised Elo above 0 with bounds [0, 5].",
+ "decision": "The suggestion becomes the default only after its own SPRT; SPSA alone proves nothing.",
+ "steps": [
+  "tune LmrBase LmrDiv LmrHistDiv RfpMargin FutBase FutMargin NmpEvalDiv RazorMargin ProbCutMargin SeeQuiet SeeCapture HistPruneMargin --id {id}-spsa --iterations 2000 --pairs 8 --tc 4+0.04 --seed 14"
+ ],
+ "return": [
+  "the zip written by: endgame.py export local-tune-lmr-spsa --zip local-tune-lmr.zip"
+ ]
+}

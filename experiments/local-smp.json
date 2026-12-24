@@ -1,0 +1,14 @@
+{
+ "id": "local-smp",
+ "title": "Strength gained from four threads",
+ "where": "local",
+ "question": "How much stronger is the engine with 4 threads than with 1 at the same clock?",
+ "hypothesis": "At least 60 Elo.",
+ "decision": "The measured value may be quoted for Lazy SMP.",
+ "steps": [
+  "match HEAD HEAD --id {id}-4v1 --dev-opt Threads=4 --rounds 250 --tc 8+0.08 --concurrency 1 --hash 64 --seed 15"
+ ],
+ "return": [
+  "the zip written by: endgame.py export local-smp-4v1 --zip local-smp.zip"
+ ]
+}

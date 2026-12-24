@@ -1,0 +1,14 @@
+{
+ "id": "local-ltc-v1",
+ "title": "Long time control check of 2.0 against v1.0",
+ "where": "local",
+ "question": "Does the gain of 2.0 over v1.0 hold at a long time control?",
+ "hypothesis": "Yes: normalised Elo above 20 at 40+0.4.",
+ "decision": "Needed before any release text quotes a long time control gain.",
+ "steps": [
+  "sprt HEAD 99c7c35 --id {id}-sprt --bounds big --tc 40+0.4 --max-rounds 1000 --seed 11"
+ ],
+ "return": [
+  "the zip written by: endgame.py export local-ltc-v1-sprt --zip local-ltc-v1.zip"
+ ]
+}

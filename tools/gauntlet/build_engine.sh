@@ -17,16 +17,17 @@ case "$name" in
   weiss) repo=https://github.com/TerjeKir/weiss.git ;;
   *) echo "don't know how to fetch $name" >&2; exit 1 ;;
 esac
-[ -d "$src" ] || git clone -q --depth 1 --branch "$tag" "$repo" "$src"
+[ -d "$src" ] || git -c advice.detachedHead=false clone -q --depth 1 --branch "$tag" "$repo" "$src"
 jobs=${BUILD_JOBS:-4}
 # Makefile location differs between versions (repo root or src/).
-mk="$src"; [ -f "$src/src/Makefile" ] && mk="$src/src"
+mk="$src"
+for f in Makefile makefile; do if [ -f "$src/src/$f" ]; then mk="$src/src"; fi; done
 case "$name" in
   stash)
     # Newer Stash accepts ARCH=native; older versions ignore unknown ARCH values.
     make -C "$mk" -j"$jobs" ARCH=native >/dev/null 2>&1 || make -C "$mk" -j"$jobs" >/dev/null ;;
   weiss)
-    make -C "$mk" -j"$jobs" >/dev/null ;;
+    make -C "$mk" -j"$jobs" CC="${CC:-cc} -Wno-error=sign-compare" >/dev/null 2>&1 || { echo "make failed for $name $ver" >&2; exit 1; } ;;
 esac
 # Newest executable regular file named after the engine.
 bin=$(find "$src" -maxdepth 2 -type f -perm -u+x -iname "$name*" ! -name "*.sh" -print0 | xargs -0 ls -t 2>/dev/null | head -1)

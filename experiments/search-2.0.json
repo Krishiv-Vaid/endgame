@@ -1,0 +1,14 @@
+{
+ "id": "search-2.0",
+ "title": "New search against v1.0",
+ "where": "cloud",
+ "question": "Is the 2.0 search stronger than v1.0 with the same hand-written evaluation?",
+ "hypothesis": "Much stronger: normalised Elo above 20.",
+ "decision": "H1 accepted: the 2.0 search replaces v1.0's. Otherwise v1.0 stays the release engine.",
+ "steps": [
+  "sprt 23cd179 99c7c35 --id {id}-stc --dev-net gen000 --bounds big --tc 8+0.08 --max-rounds 2000 --seed 1"
+ ],
+ "return": [
+  "experiments/results/search-2.0-stc.json"
+ ]
+}

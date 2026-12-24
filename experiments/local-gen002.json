@@ -1,0 +1,19 @@
+{
+ "id": "local-gen002",
+ "title": "Second generation: a larger network on network games",
+ "where": "local",
+ "question": "Does a 512-wide network trained on 400,000 games of the current best network beat that network?",
+ "hypothesis": "Yes: normalised Elo above 5 at 8+0.08.",
+ "decision": "H1 accepted: gen002 becomes the default network.",
+ "steps": [
+  "generate --id {id}-data --teacher best --profile overnight --seed 20261225",
+  "train --id {id}-net --data-run {id}-data --hidden 512 --mirror --king-buckets 4 --output-buckets 8 --epochs 40 --batch 16384 --seed 1",
+  "register gen002 {id}-net",
+  "sprt HEAD HEAD --id {id}-sprt --dev-net gen002 --base-net best --bounds gainer --tc 8+0.08 --max-rounds 10000 --seed 13",
+  "promote gen002 {id}-sprt"
+ ],
+ "return": [
+  "networks/registry.json and networks/default.nnue, committed",
+  "the zip written by: endgame.py export local-gen002-data local-gen002-net local-gen002-sprt --zip local-gen002.zip"
+ ]
+}
