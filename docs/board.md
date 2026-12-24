@@ -8,6 +8,7 @@ search, compiled to WebAssembly and run in a Web Worker. Nothing is installed an
 
 - **Play** at one of eight levels, from Beginner (deliberate mistakes) to Maximum (full strength, three seconds a move),
   from the start or from any FEN. Hint, take back, draw offer, resign. A game in progress survives a reload.
+  Measured strength of each level: [research/levels](../research/levels/README.md).
 - **Analysis**: move both sides freely or load a FEN or PGN. The three best lines update live, and any position can be
   played on against the engine.
 - **Review** of a finished game: see [review.md](review.md).

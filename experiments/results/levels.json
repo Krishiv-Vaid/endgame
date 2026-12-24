@@ -1,0 +1,171 @@
+{
+ "kind": "levels",
+ "ratings": {
+  "1": {
+   "rating": 189,
+   "error95": 292
+  },
+  "2": {
+   "rating": 623,
+   "error95": 281
+  },
+  "3": {
+   "rating": 840,
+   "error95": 275
+  },
+  "4": {
+   "rating": 1334,
+   "error95": 231
+  },
+  "5": {
+   "rating": 1988,
+   "error95": 86
+  },
+  "6": {
+   "rating": 2551,
+   "error95": 60
+  },
+  "7": {
+   "rating": 3223,
+   "error95": 81
+  },
+  "8": {
+   "rating": 3419,
+   "error95": 102
+  }
+ },
+ "matches": [
+  {
+   "level": 1,
+   "opponent": 2,
+   "wins": 9,
+   "draws": 11,
+   "losses": 180,
+   "bad": 0
+  },
+  {
+   "level": 1,
+   "opponent": 3,
+   "wins": 3,
+   "draws": 0,
+   "losses": 97,
+   "bad": 0
+  },
+  {
+   "level": 2,
+   "opponent": 3,
+   "wins": 36,
+   "draws": 16,
+   "losses": 148,
+   "bad": 0
+  },
+  {
+   "level": 3,
+   "opponent": 4,
+   "wins": 4,
+   "draws": 3,
+   "losses": 93,
+   "bad": 0
+  },
+  {
+   "level": 4,
+   "opponent": 5,
+   "wins": 1,
+   "draws": 2,
+   "losses": 97,
+   "bad": 0
+  },
+  {
+   "level": 5,
+   "opponent": 6,
+   "wins": 0,
+   "draws": 10,
+   "losses": 90,
+   "bad": 0
+  },
+  {
+   "level": 4,
+   "opponent": "stash-17.0",
+   "wins": 0,
+   "draws": 1,
+   "losses": 59,
+   "bad": 0
+  },
+  {
+   "level": 5,
+   "opponent": "stash-17.0",
+   "wins": 10,
+   "draws": 6,
+   "losses": 84,
+   "bad": 0
+  },
+  {
+   "level": 6,
+   "opponent": "stash-17.0",
+   "wins": 40,
+   "draws": 9,
+   "losses": 10,
+   "bad": 1
+  },
+  {
+   "level": 6,
+   "opponent": "stash-21.0",
+   "wins": 21,
+   "draws": 24,
+   "losses": 55,
+   "bad": 0
+  },
+  {
+   "level": 7,
+   "opponent": "stash-25.0",
+   "wins": 24,
+   "draws": 6,
+   "losses": 0,
+   "bad": 0
+  },
+  {
+   "level": 7,
+   "opponent": "stash-28.0",
+   "wins": 17,
+   "draws": 9,
+   "losses": 4,
+   "bad": 0
+  },
+  {
+   "level": 7,
+   "opponent": "stash-30.0",
+   "wins": 9,
+   "draws": 13,
+   "losses": 8,
+   "bad": 0
+  },
+  {
+   "level": 8,
+   "opponent": "stash-28.0",
+   "wins": 17,
+   "draws": 7,
+   "losses": 0,
+   "bad": 0
+  },
+  {
+   "level": 8,
+   "opponent": "stash-30.0",
+   "wins": 17,
+   "draws": 6,
+   "losses": 1,
+   "bad": 0
+  },
+  {
+   "level": 8,
+   "opponent": "stash-33.0",
+   "wins": 12,
+   "draws": 10,
+   "losses": 2,
+   "bad": 0
+  }
+ ],
+ "scale": "CCRL Blitz, opponents fixed",
+ "opponents_tc": "10+0.1",
+ "book": "8moves_v3.pgn",
+ "engine_wasm_sha256": "5c082be12dcb31c2d3b97b4fa068d0dab13d302959aac9d2b61b4f26d313fbd3"
+}

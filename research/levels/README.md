@@ -23,9 +23,43 @@ would move no rating by more than one point.
 - These are ratings among engines. They are not Chess.com, Lichess or FIDE ratings.
 - Levels 7 and 8 think for a fixed time, so they are weaker on a slower device and stronger on a faster one.
 - Games start from an 8-move opening book, which spares the levels their own openings.
+- Levels 7 and 8 had more time per move (1 and 3 seconds) than their opponents (10+0.1), so their ratings cannot be compared
+  with the engine's own rating, which was measured at equal time.
 - The opponents play faster here than on the CCRL list, and the error bars do not include that.
 
-**Result.** Not played yet.
+**Result.** 1281 games on a 4-core cloud machine (`experiments/results/levels.json`).
+
+| Level | Rating | 95% error |
+|---|---|---|
+| 1 Beginner | 189 | ± 292 |
+| 2 Novice | 623 | ± 281 |
+| 3 Casual | 840 | ± 275 |
+| 4 Club | 1334 | ± 231 |
+| 5 Strong | 1988 | ± 86 |
+| 6 Expert | 2551 | ± 60 |
+| 7 Master | 3223 | ± 81 |
+| 8 Maximum | 3419 | ± 102 |
+
+The order is right, but the steps are uneven: levels 4 to 7 are about 560 to 670 points apart.
+
+| Level | Opponent | Won | Drawn | Lost |
+|---|---|---|---|---|
+| 1 | level 2 | 9 | 11 | 180 |
+| 1 | level 3 | 3 | 0 | 97 |
+| 2 | level 3 | 36 | 16 | 148 |
+| 3 | level 4 | 4 | 3 | 93 |
+| 4 | level 5 | 1 | 2 | 97 |
+| 5 | level 6 | 0 | 10 | 90 |
+| 4 | Stash 17.0 | 0 | 1 | 59 |
+| 5 | Stash 17.0 | 10 | 6 | 84 |
+| 6 | Stash 17.0 | 40 | 9 | 10 |
+| 6 | Stash 21.0 | 21 | 24 | 55 |
+| 7 | Stash 25.0 | 24 | 6 | 0 |
+| 7 | Stash 28.0 | 17 | 9 | 4 |
+| 7 | Stash 30.0 | 9 | 13 | 8 |
+| 8 | Stash 28.0 | 17 | 7 | 0 |
+| 8 | Stash 30.0 | 17 | 6 | 1 |
+| 8 | Stash 33.0 | 12 | 10 | 2 |
 
 `python3 research/levels/run.py` repeats it. It needs Node, the WebAssembly build and the Stash versions from
 `tools/gauntlet/build_engine.sh`.
