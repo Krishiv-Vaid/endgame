@@ -1,16 +1,31 @@
 name: Release
 
 # Tag push (v*) builds every release binary, checks it, and attaches it to a
-# GitHub Release. On pull requests that touch the release setup the same
-# builds run as a dry run without publishing anything.
+# GitHub Release. Pushes to other branches and pull requests that touch the
+# release setup run the same builds without publishing anything.
 on:
   push:
     tags: ['v*']
+    branches-ignore: [main]
+    paths:
+      - '.github/workflows/release.yml'
+      - 'CMakeLists.txt'
+      - 'src/uci.h'
+      - 'tools/check_release.py'
+      - 'networks/default.nnue'
+      - 'docs/release-notes/**'
   pull_request:
     paths:
       - '.github/workflows/release.yml'
       - 'CMakeLists.txt'
+      - 'src/uci.h'
+      - 'tools/check_release.py'
+      - 'networks/default.nnue'
       - 'docs/release-notes/**'
+  workflow_dispatch:
+
+env:
+  BENCH: 3537136  # nodes of `endgame bench`: identifies search and network
 
 permissions:
   contents: write
@@ -82,18 +97,21 @@ jobs:
           mkdir -p dist
           cp "build/endgame${ext}" "dist/${name}"
           echo "name=${name}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
 
       - name: Check binary
         shell: bash
         run: |
           bin="dist/${{ steps.pkg.outputs.name }}"
-          # Skip running AVX-512 binaries on runners without AVX-512.
+          py=$(command -v python3 || command -v python)
+          # Runners without AVX-512 can only build those binaries.
+          run=yes
           if [ "${{ matrix.arch }}" = "avx512" ]; then
-            if [ "${{ runner.os }}" = "Linux" ]; then grep -q avx512bw /proc/cpuinfo || { echo "no AVX-512 here, build only"; exit 0; }
-            else echo "build only (cannot detect AVX-512 here)"; exit 0; fi
+            if [ "${{ runner.os }}" = "Linux" ]; then grep -q avx512bw /proc/cpuinfo || run=no
+            else [ "$(pwsh -NoProfile -Command '[System.Runtime.Intrinsics.X86.Avx512BW]::IsSupported')" = "True" ] || run=no; fi
           fi
-          printf 'uci\nisready\nquit\n' | "$bin" | grep -E "^id name|uciok|readyok"
-          "$bin" bench | tail -1
+          if [ $run = yes ]; then "$py" tools/check_release.py "$bin" --version "${{ steps.pkg.outputs.version }}" --bench "$BENCH"
+          else echo "::warning::${{ matrix.asset }} was built but NOT started: this runner has no AVX-512"; fi
           case "${{ runner.os }}" in
             Linux) ! ldd "$bin" 2>&1 | grep -q "=>" && echo "static: ok" ;;
             Windows) if llvm-readobj --coff-imports "$bin" | grep -qi vcruntime; then echo "links vcruntime dynamically"; exit 1; else echo "static runtime: ok"; fi ;;
@@ -111,8 +129,8 @@ jobs:
           if command -v sha256sum >/dev/null; then sha256sum "$f" > "$f.sha256"; else shasum -a 256 "$f" > "$f.sha256"; fi
           gh release upload "${GITHUB_REF_NAME}" "$f" "$f.sha256" --clobber
 
-      - name: Keep dry-run artifact
-        if: github.event_name == 'pull_request'
+      - name: Keep the binary of a dry run
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.pkg.outputs.name }}
