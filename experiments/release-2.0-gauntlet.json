@@ -1,0 +1,14 @@
+{
+ "id": "release-2.0-gauntlet",
+ "title": "Rating of the 2.0 release candidate with its first network",
+ "where": "cloud",
+ "question": "What is the rating of 2.0 on the CCRL Blitz scale?",
+ "hypothesis": "None: this is a measurement. Opponents and number of games were fixed before the first game. Compared with cloud-gauntlet, Stash 25 and Weiss 1.2 are replaced by the stronger Stash 35 and Weiss 2.0, because the network won its test.",
+ "decision": "The result, with its error bar, is the self-measured rating of 2.0, whatever it is. It replaces the rating of the hand-written evaluation in the README.",
+ "steps": [
+  "gauntlet HEAD stash-28.0 stash-30.0 stash-33.0 stash-35.0 weiss-1.4 weiss-2.0 --id {id}-games --rounds 50 --tc 10+0.1 --concurrency 3 --seed 31"
+ ],
+ "return": [
+  "experiments/results/release-2.0-gauntlet-games.json"
+ ]
+}
