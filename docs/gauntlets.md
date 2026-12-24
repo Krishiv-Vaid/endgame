@@ -7,7 +7,7 @@ are a maximum-likelihood fit with the opponents fixed at their CCRL values
 (`tools/gauntlet/rate.py`). Error bars are 95% and include the anchors' own
 published errors.
 
-## 2026-12-24 — 2.0 in development (da10032, hand-written evaluation)
+## 2026-12-24 — 2.0 in development (f108796, hand-written evaluation)
 
 10+0.1 on a 4-core cloud Xeon, 3 concurrent, 50 games per opponent. Registered in `experiments/cloud-gauntlet.json`
 before the games; record in `experiments/results/cloud-gauntlet-games.json`.
@@ -27,7 +27,7 @@ before the games; record in `experiments/results/cloud-gauntlet-games.json`.
 - The opponents' strength at this faster time control and on this machine may differ from their CCRL rating. The error bar
   does not include that.
 
-## 2026-11-26 — M2 HCE baseline (609cdac, Texel gen 1)
+## 2026-11-26 — M2 HCE baseline (e0efe3d, Texel gen 1)
 
 10+0.1 on the Apple M4, 8 concurrent, 8moves_v3 openings, 200 games per opponent.
 

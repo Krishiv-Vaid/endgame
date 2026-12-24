@@ -8,9 +8,9 @@ project stands.
 
 | | |
 |---|---|
-| Release | v1.0 (engine of 67c49f6, bench 5004669 at depth 6), also the fallback |
+| Release | v1.0 (engine of 378fb71, bench 5004669 at depth 6), also the fallback |
 | In development | 2.0, on `main` |
-| Best verified build | eb59aa2 with the hand-written evaluation (77-1-0 against v1.0 at 8+0.08) |
+| Best verified build | 3c08524 with the hand-written evaluation (77-1-0 against v1.0 at 8+0.08) |
 | Bench | 3253787 (depth 12) |
 | Latest gauntlet Elo | **3148 ± 42** CCRL Blitz (300 games, cloud, 2026-12-24); before v1.0 it was 2045 ± 26 |
 | Default net | none yet; the hand-written evaluation is in use |
@@ -40,10 +40,10 @@ Every strength-affecting change, pass or fail.
 
 | Date | Commit | Change | SPRT result | Gauntlet Elo |
 |---|---|---|---|---|
-| 2026-11-26 | 266a219 (merged as 609cdac) | eval: Texel-tuned HCE weights (gen 1), 4.0M self-play positions | STC 8+0.08 [0, 5]: Elo +95.3 ± 23.6, LLR 2.96, 762 games, ptnml [33, 35, 127, 67, 119] — **PASSED**. 24 games forfeited when the Mac slept on battery (lid closed); excluding those pairs: +97.9 ± 24.1 over 736 games | 2045 ± 26 |
-| 2026-11-26 | e7fc6eb | search: try the TT move first | STC 8+0.08 [0, 5]: Elo +147.2 ± 28.2, LLR 2.97, 520 games, ptnml [11, 18, 74, 66, 91] — **PASSED**. 8 games lost to a clamshell sleep; excluding those pairs: +154.7 ± 28.1 over 512 games | |
-| 2026-11-27 | 4397ac1 | search: SEE for ordering (bad captures after quiets) + pruning in qsearch and at depth <= 6 | STC 8+0.08 [0, 5]: Elo +9.1 ± 6.2, LLR 2.95, 8,480 games, ptnml [521, 705, 1647, 764, 603] — **PASSED**. 2 dev time losses (105/170 ms) coincided with a lid close at 22:19 (system stall), no sleep forfeits | |
-| 2026-11-27 | 67c49f6 | search: killer moves (2 per ply) | STC 8+0.08 [0, 5]: Elo +68.6 ± 18.7, LLR 2.95, 908 games, ptnml [25, 64, 169, 101, 95] — **PASSED**, no time losses | |
+| 2026-11-26 | 266a219 (merged as e0efe3d) | eval: Texel-tuned HCE weights (gen 1), 4.0M self-play positions | STC 8+0.08 [0, 5]: Elo +95.3 ± 23.6, LLR 2.96, 762 games, ptnml [33, 35, 127, 67, 119] — **PASSED**. 24 games forfeited when the Mac slept on battery (lid closed); excluding those pairs: +97.9 ± 24.1 over 736 games | 2045 ± 26 |
+| 2026-11-26 | 9ec2cec | search: try the TT move first | STC 8+0.08 [0, 5]: Elo +147.2 ± 28.2, LLR 2.97, 520 games, ptnml [11, 18, 74, 66, 91] — **PASSED**. 8 games lost to a clamshell sleep; excluding those pairs: +154.7 ± 28.1 over 512 games | |
+| 2026-11-27 | 280330f | search: SEE for ordering (bad captures after quiets) + pruning in qsearch and at depth <= 6 | STC 8+0.08 [0, 5]: Elo +9.1 ± 6.2, LLR 2.95, 8,480 games, ptnml [521, 705, 1647, 764, 603] — **PASSED**. 2 dev time losses (105/170 ms) coincided with a lid close at 22:19 (system stall), no sleep forfeits | |
+| 2026-11-27 | 378fb71 | search: killer moves (2 per ply) | STC 8+0.08 [0, 5]: Elo +68.6 ± 18.7, LLR 2.95, 908 games, ptnml [25, 64, 169, 101, 95] — **PASSED**, no time losses | |
 
 From here on every test is a record in `experiments/results/` (`python3 tools/endgame.py report` prints them all):
 
@@ -85,7 +85,7 @@ From here on every test is a record in `experiments/results/` (`python3 tools/en
      secondary-thread stack. Search/datagen threads now get a 16 MB stack; regression test added.
   3. Three 1–15 ms time losses: the bank drained to ~100 ms living on the increment, leaving too little slack for OS
      jitter. The increment share now shrinks below 10 increments of bank, hard cap 50% of usable time.
-- **Clean sanity run (commit a978db1): 1000 games, 0 time losses, 0 illegal moves, 0 crashes/stalls.** All games ended
+- **Clean sanity run (commit 4f34169): 1000 games, 0 time losses, 0 illegal moves, 0 crashes/stalls.** All games ended
   by mate (795) or a rules draw (126 repetition, 45 insufficient material, 31 fifty-move, 3 stalemate). Self-play
   score 48.35% (Elo −11.5 ± 11.4, same binary both sides: noise). `tools/results/sanity-a978db1.*` (not committed).
 - Ordering in the baseline is MVV-LVA only; TT-move ordering is deliberately left as the first M4 SPRT.

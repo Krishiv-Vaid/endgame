@@ -1,6 +1,6 @@
 # Audit at the start of the 2.0 work (2026-12-24)
 
-**Baseline:** `main` at `99c7c35`. The engine is the same as in v1.0: bench 5004669 nodes at depth 6. All its unit
+**Baseline:** `main` at `a259c88`. The engine is the same as in v1.0: bench 5004669 nodes at depth 6. All its unit
 tests passed on the audit machine (4-core Linux x86-64, AVX-512). The baseline binary is what every later match calls
 "v1.0", and it stays the fallback if a new version fails its tests.
 

@@ -3,7 +3,7 @@
  "kind": "match",
  "created": "2026-12-24T02:26:35Z",
  "source": {
-  "commit": "3a829a278b3f097d97ca99d8a56ce62030367636",
+  "commit": "6b02ac477093910bed9a8680df8edf9f76b87ade",
   "dirty": false
  },
  "machine": {
@@ -19,9 +19,9 @@
  "settings": {
   "players": {
    "dev": {
-    "binary": "tools/engines/endgame-eb59aa2",
+    "binary": "tools/engines/endgame-3c08524",
     "binary_sha256": "7d8825ba0a8b24b6d27572429653831d8c0bd581cd8daf4cd5665eee4bf54b3b",
-    "commit": "eb59aa2d334e",
+    "commit": "3c08524cf5ec",
     "net": null,
     "net_sha256": null,
     "options": {
@@ -29,9 +29,9 @@
     }
    },
    "base": {
-    "binary": "tools/engines/endgame-eb59aa2",
+    "binary": "tools/engines/endgame-3c08524",
     "binary_sha256": "7d8825ba0a8b24b6d27572429653831d8c0bd581cd8daf4cd5665eee4bf54b3b",
-    "commit": "eb59aa2d334e",
+    "commit": "3c08524cf5ec",
     "net": null,
     "net_sha256": null,
     "options": {}

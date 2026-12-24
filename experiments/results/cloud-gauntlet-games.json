@@ -3,7 +3,7 @@
  "kind": "gauntlet",
  "created": "2026-12-24T02:42:09Z",
  "source": {
-  "commit": "6ae274482e4e5264ae5e1c058261da2382e509f4",
+  "commit": "968c7164064eee57684accbd3bd36a7313981b7b",
   "dirty": false
  },
  "machine": {
@@ -19,9 +19,9 @@
  "settings": {
   "players": {
    "dev": {
-    "binary": "tools/engines/endgame-da10032",
+    "binary": "tools/engines/endgame-f108796",
     "binary_sha256": "ebfbd9297841b6dcbcbae1a449597872bbf570ceccdefffdbd5f042ed7484137",
-    "commit": "da10032fb263",
+    "commit": "f108796d161e",
     "net": null,
     "net_sha256": null,
     "options": {}

@@ -3,7 +3,7 @@
  "kind": "sprt",
  "created": "2026-12-24T02:03:11Z",
  "source": {
-  "commit": "eb38e6d50c320d3cd3ef4b16e39e0232c6ea46ae",
+  "commit": "30018eabf3274845152161f408bc277dd60a3254",
   "dirty": false
  },
  "machine": {
@@ -19,15 +19,15 @@
  "settings": {
   "players": {
    "dev": {
-    "binary": "tools/engines/endgame-eb59aa2",
+    "binary": "tools/engines/endgame-3c08524",
     "binary_sha256": "7d8825ba0a8b24b6d27572429653831d8c0bd581cd8daf4cd5665eee4bf54b3b",
-    "commit": "eb59aa2d334e",
+    "commit": "3c08524cf5ec",
     "net": null,
     "net_sha256": null,
     "options": {}
    },
    "base": {
-    "binary": "tools/engines/endgame-99c7c35",
+    "binary": "tools/engines/endgame-a259c88",
     "binary_sha256": "f8f977722e45a14bb7b180babaa4b5deb985f1b12f357d5a40813d0b3ae85f4b",
     "commit": null,
     "net": null,

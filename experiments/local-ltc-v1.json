@@ -6,7 +6,7 @@
  "hypothesis": "Yes: normalised Elo above 20 at 40+0.4.",
  "decision": "Needed before any release text quotes a long time control gain.",
  "steps": [
-  "sprt HEAD 99c7c35 --id {id}-sprt --bounds big --tc 40+0.4 --max-rounds 1000 --seed 11"
+  "sprt HEAD a259c88 --id {id}-sprt --bounds big --tc 40+0.4 --max-rounds 1000 --seed 11"
  ],
  "return": [
   "the zip written by: endgame.py export local-ltc-v1-sprt --zip local-ltc-v1.zip"
