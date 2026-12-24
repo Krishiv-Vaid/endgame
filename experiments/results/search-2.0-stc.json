@@ -1,0 +1,98 @@
+{
+ "id": "search-2.0-stc",
+ "kind": "sprt",
+ "created": "2026-12-24T02:03:11Z",
+ "source": {
+  "commit": "eb38e6d50c320d3cd3ef4b16e39e0232c6ea46ae",
+  "dirty": false
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "logical_cores": 4,
+  "fast_cores": 4,
+  "ram_gb": 15.7,
+  "os": "Linux 6.18.44-fc-v5705",
+  "arch": "x86_64",
+  "python": "3.13.18"
+ },
+ "fastchess": "fastchess alpha 1.8.3 20261221-ae8f4a8",
+ "settings": {
+  "players": {
+   "dev": {
+    "binary": "tools/engines/endgame-eb59aa2",
+    "binary_sha256": "7d8825ba0a8b24b6d27572429653831d8c0bd581cd8daf4cd5665eee4bf54b3b",
+    "commit": "eb59aa2d334e",
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   },
+   "base": {
+    "binary": "tools/engines/endgame-99c7c35",
+    "binary_sha256": "f8f977722e45a14bb7b180babaa4b5deb985f1b12f357d5a40813d0b3ae85f4b",
+    "commit": null,
+    "net": null,
+    "net_sha256": null,
+    "options": {}
+   }
+  },
+  "book": "UHO_Lichess_4852_v1.epd",
+  "book_sha256": "7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a",
+  "tc": "8+0.08",
+  "nodes": null,
+  "rounds": 2000,
+  "hash_mb": 16,
+  "threads": 1,
+  "concurrency": 4,
+  "seed": 1,
+  "sprt": {
+   "elo0": 0.0,
+   "elo1": 20.0,
+   "alpha": 0.05,
+   "beta": 0.05
+  }
+ },
+ "seconds": 412,
+ "result": {
+  "games": 78,
+  "wins": 77,
+  "draws": 1,
+  "losses": 0,
+  "pentanomial": [
+   0,
+   0,
+   0,
+   1,
+   38
+  ],
+  "abnormal_endings": {},
+  "abnormal_losses_by_dev": {},
+  "statistics": {
+   "pairs": 39,
+   "score": 0.9936,
+   "elo": 876.1327,
+   "elo_low": 686.9247,
+   "elo_high": null,
+   "nelo": 3068.7268,
+   "nelo_error": 77.1051,
+   "los": 1.0
+  },
+  "warnings": [],
+  "sprt": {
+   "elo0": 0.0,
+   "elo1": 20.0,
+   "alpha": 0.05,
+   "beta": 0.05,
+   "model": "normalized",
+   "llr": 3.022,
+   "bounds": [
+    -2.944,
+    2.944
+   ],
+   "accepted": "H1",
+   "fastchess_accepted": "H1"
+  },
+  "verdict": "passed",
+  "complete": true,
+  "finished": "2026-12-24T02:10:02Z"
+ }
+}
