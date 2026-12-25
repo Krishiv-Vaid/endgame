@@ -8,7 +8,7 @@ project stands.
 
 | | |
 |---|---|
-| Version on `main` | 2.0, ready to release: published when the tag `v2.0` is created |
+| Release | v2.0 (fd4dc8f, bench 3537136), published 2026-12-25 |
 | Fallback | v1.0 (engine of 378fb71, bench 5004669 at depth 6) |
 | Best verified build | d17402a with network gen001 (+80.6 [+61.3, +100.4] Elo against the same build with the hand-written evaluation) |
 | Bench | 3537136 (depth 12) with gen001; 3253787 with `EvalFile hce` |
@@ -17,6 +17,9 @@ project stands.
 
 ## Releases
 
+- **v2.0 (2026-12-25)** — new search, first network, new board; self-measured 3246 ± 29. All seven downloads match their
+  checksums. Six passed the release check on GitHub's machines; `linux-x86-64-avx512` got one without AVX-512, so
+  the published file was checked on another machine and passed.
 - **v1.0 (2026-11-27)** — shipped at the user's request from `main` at the strongest SPRT-verified build: M2 baseline
   + Texel gen-1 HCE + TT-move ordering + SEE + killers (bench 5004669). This supersedes the brief's planned
   `v1.0-nnue` / `v2.0` naming: later milestone tags continue as v1.x / v2.0. CCRL-scale strength of v1.0 itself is not
@@ -32,7 +35,7 @@ project stands.
   feature, because the gain was far beyond doubt; the value of each technique is measured by ablation afterwards
   (`research/ablation`). The constants are untuned: `local-tune-lmr`.
 - [ ] **M5 — NNUE + self-play loop**: network code, trainer and self-play work; generation 1 passed its test and is the default; generation 2 is `local-gen002`
-- [ ] **M6 — Polish to 3200+** → release `v2.0`. Self-measured 3246 ± 29 (600 games at 10+0.1); 2.0 is waiting for its tag.
+- [x] **M6 — Polish to 3200+** → release `v2.0`. Self-measured 3246 ± 29 (600 games at 10+0.1); released 2026-12-25.
 
 ## Elo log
 
@@ -117,5 +120,4 @@ From here on every test is a record in `experiments/results/` (`python3 tools/en
 
 1. Run [LOCAL_RUN_QUEUE.md](LOCAL_RUN_QUEUE.md) on the Mac, `local-gauntlet` first.
 2. Generation 2 with a larger network (`local-gen002`), then tuning (`local-tune-lmr`).
-3. Release 2.0: everything is prepared; creating the tag `v2.0` builds, checks and publishes it.
-4. Long runs need AC power and the lid open: on battery macOS sleeps on lid close and forfeits every running game.
+3. Long runs need AC power and the lid open: on battery macOS sleeps on lid close and forfeits every running game.
