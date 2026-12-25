@@ -536,7 +536,8 @@ def cmd_export(a) -> int:
 
 
 def cmd_report(a) -> int:
-    recs = [read_json(p) for p in sorted(RESULTS.glob("*.json"))]
+    # Studies under research/ keep their own kind of record here; their READMEs report them.
+    recs = [r for r in map(read_json, sorted(RESULTS.glob("*.json"))) if "settings" in r]
     if a.runs:
         recs = [record(r) for r in a.runs]
     out = ["| Run | Date | Kind | Setting | Result |", "|---|---|---|---|---|"]

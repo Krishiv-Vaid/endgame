@@ -220,6 +220,13 @@ class Experiments(unittest.TestCase):
                 for argv in cli.expand(e, smoke=False):
                     cli.parser().parse_args(argv)
 
+    def test_report_reads_every_record(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cli.main(["report"]), 0)
+        self.assertIn("| gen001-sprt |", out.getvalue())
+        self.assertNotIn("levels", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
