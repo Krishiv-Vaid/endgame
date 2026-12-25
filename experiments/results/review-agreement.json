@@ -1,0 +1,1156 @@
+{
+ "id": "review-agreement",
+ "kind": "review-agreement",
+ "created": "2026-12-25",
+ "games": "research/review-agreement/games.json",
+ "reviewers": {
+  "endgame": "gui/static/engine/endgame.wasm, 1000 ms / 400 ms",
+  "stockfish": "Stockfish 18 official Linux AVX2, 1,000,000 / 400,000 nodes",
+  "stockfish_quarter": "Stockfish 18, 250,000 / 100,000 nodes"
+ },
+ "endgame_vs_stockfish": {
+  "all": {
+   "moves": 6756,
+   "judged": 6228,
+   "label": {
+    "share": 0.5823699421965318,
+    "interval": [
+     0.5656426977861678,
+     0.5994836806195832
+    ]
+   },
+   "group": {
+    "share": 0.8564547206165704,
+    "interval": [
+     0.8439925488978578,
+     0.8688857634005314
+    ]
+   },
+   "verdict": {
+    "share": 0.8932241490044959,
+    "interval": [
+     0.8827150494087154,
+     0.9034683068511874
+    ]
+   },
+   "kappa": 0.46662510922082395,
+   "labels": {
+    "best / best": 1631,
+    "excellent / excellent": 806,
+    "good / good": 340,
+    "best / excellent": 333,
+    "excellent / best": 316,
+    "good / excellent": 291,
+    "excellent / good": 263,
+    "inaccuracy / inaccuracy": 258,
+    "inaccuracy / good": 187,
+    "blunder / blunder": 186,
+    "good / inaccuracy": 176,
+    "mistake / mistake": 167,
+    "great / great": 104,
+    "good / best": 103,
+    "best / good": 90,
+    "mistake / inaccuracy": 88,
+    "inaccuracy / mistake": 78,
+    "inaccuracy / excellent": 76,
+    "excellent / inaccuracy": 71,
+    "miss / miss": 70,
+    "brilliant / brilliant": 65,
+    "best / brilliant": 47,
+    "blunder / mistake": 47,
+    "great / best": 36,
+    "brilliant / best": 34,
+    "mistake / good": 30,
+    "mistake / blunder": 27,
+    "inaccuracy / best": 27,
+    "miss / inaccuracy": 25,
+    "excellent / brilliant": 24,
+    "inaccuracy / miss": 23,
+    "best / great": 22,
+    "good / mistake": 21,
+    "good / brilliant": 18,
+    "best / inaccuracy": 16,
+    "brilliant / excellent": 13,
+    "brilliant / good": 10,
+    "blunder / miss": 9,
+    "mistake / excellent": 9,
+    "inaccuracy / blunder": 9,
+    "good / miss": 8,
+    "great / brilliant": 7,
+    "miss / mistake": 7,
+    "inaccuracy / brilliant": 7,
+    "blunder / inaccuracy": 6,
+    "miss / excellent": 6,
+    "miss / good": 6,
+    "miss / blunder": 5,
+    "mistake / miss": 4,
+    "excellent / mistake": 4,
+    "brilliant / inaccuracy": 4,
+    "mistake / brilliant": 3,
+    "blunder / excellent": 3,
+    "book / mistake": 3,
+    "blunder / good": 2,
+    "best / mistake": 2,
+    "excellent / miss": 2,
+    "miss / brilliant": 1,
+    "mistake / book": 1,
+    "brilliant / great": 1
+   }
+  },
+  "groups": {
+   "<1200": {
+    "moves": 1599,
+    "judged": 1481,
+    "label": {
+     "share": 0.6158001350438893,
+     "interval": [
+      0.580029368575624,
+      0.6524064171122995
+     ]
+    },
+    "group": {
+     "share": 0.87508440243079,
+     "interval": [
+      0.8522359040829552,
+      0.8992248062015504
+     ]
+    },
+    "verdict": {
+     "share": 0.9101958136394328,
+     "interval": [
+      0.8900144717800289,
+      0.930011862396204
+     ]
+    },
+    "kappa": 0.501986877859609,
+    "labels": {
+     "best / best": 379,
+     "excellent / excellent": 276,
+     "best / excellent": 82,
+     "excellent / good": 77,
+     "excellent / best": 77,
+     "inaccuracy / inaccuracy": 63,
+     "good / good": 60,
+     "good / excellent": 52,
+     "blunder / blunder": 49,
+     "inaccuracy / good": 45,
+     "mistake / mistake": 34,
+     "good / inaccuracy": 33,
+     "great / great": 23,
+     "mistake / inaccuracy": 21,
+     "inaccuracy / mistake": 19,
+     "best / good": 19,
+     "excellent / inaccuracy": 19,
+     "miss / miss": 16,
+     "good / best": 14,
+     "inaccuracy / excellent": 14,
+     "great / best": 12,
+     "brilliant / brilliant": 12,
+     "best / brilliant": 9,
+     "blunder / mistake": 9,
+     "mistake / blunder": 6,
+     "blunder / miss": 6,
+     "mistake / good": 5,
+     "miss / inaccuracy": 5,
+     "good / brilliant": 5,
+     "excellent / brilliant": 5,
+     "best / great": 3,
+     "brilliant / best": 3,
+     "inaccuracy / miss": 3,
+     "mistake / excellent": 3,
+     "inaccuracy / blunder": 3,
+     "good / mistake": 3,
+     "mistake / brilliant": 2,
+     "inaccuracy / best": 2,
+     "great / brilliant": 2,
+     "good / miss": 2,
+     "miss / blunder": 1,
+     "blunder / inaccuracy": 1,
+     "miss / excellent": 1,
+     "miss / brilliant": 1,
+     "blunder / good": 1,
+     "miss / good": 1,
+     "miss / mistake": 1,
+     "inaccuracy / brilliant": 1,
+     "mistake / miss": 1
+    }
+   },
+   "1200-1599": {
+    "moves": 1563,
+    "judged": 1418,
+    "label": {
+     "share": 0.6001410437235543,
+     "interval": [
+      0.5660542432195975,
+      0.6296296296296297
+     ]
+    },
+    "group": {
+     "share": 0.8744710860366713,
+     "interval": [
+      0.852233676975945,
+      0.8956916099773242
+     ]
+    },
+    "verdict": {
+     "share": 0.9132581100141044,
+     "interval": [
+      0.8982536066818527,
+      0.9272727272727272
+     ]
+    },
+    "kappa": 0.49487718822092547,
+    "labels": {
+     "best / best": 366,
+     "excellent / excellent": 173,
+     "best / excellent": 83,
+     "good / good": 82,
+     "inaccuracy / inaccuracy": 69,
+     "excellent / best": 68,
+     "excellent / good": 55,
+     "blunder / blunder": 53,
+     "good / excellent": 53,
+     "mistake / mistake": 48,
+     "inaccuracy / good": 35,
+     "good / inaccuracy": 35,
+     "great / great": 32,
+     "mistake / inaccuracy": 24,
+     "best / good": 24,
+     "good / best": 23,
+     "blunder / mistake": 19,
+     "miss / miss": 16,
+     "inaccuracy / mistake": 13,
+     "brilliant / brilliant": 12,
+     "inaccuracy / excellent": 12,
+     "brilliant / best": 11,
+     "mistake / good": 11,
+     "great / best": 10,
+     "inaccuracy / miss": 8,
+     "miss / inaccuracy": 8,
+     "mistake / blunder": 8,
+     "excellent / inaccuracy": 8,
+     "best / great": 8,
+     "excellent / brilliant": 7,
+     "best / brilliant": 5,
+     "brilliant / excellent": 5,
+     "inaccuracy / best": 4,
+     "good / brilliant": 4,
+     "miss / good": 3,
+     "brilliant / good": 3,
+     "good / mistake": 3,
+     "miss / excellent": 2,
+     "best / inaccuracy": 2,
+     "excellent / mistake": 2,
+     "inaccuracy / blunder": 2,
+     "miss / blunder": 2,
+     "blunder / excellent": 1,
+     "good / miss": 1,
+     "brilliant / inaccuracy": 1,
+     "best / mistake": 1,
+     "mistake / brilliant": 1,
+     "mistake / excellent": 1,
+     "great / brilliant": 1
+    }
+   },
+   "1600-1999": {
+    "moves": 1642,
+    "judged": 1518,
+    "label": {
+     "share": 0.5764163372859025,
+     "interval": [
+      0.5478260869565217,
+      0.6026365348399246
+     ]
+    },
+    "group": {
+     "share": 0.8386034255599473,
+     "interval": [
+      0.8103994927076728,
+      0.8650793650793651
+     ]
+    },
+    "verdict": {
+     "share": 0.8761528326745718,
+     "interval": [
+      0.8536770280515542,
+      0.8974358974358975
+     ]
+    },
+    "kappa": 0.4703649321347992,
+    "labels": {
+     "best / best": 378,
+     "excellent / excellent": 157,
+     "good / good": 101,
+     "good / excellent": 77,
+     "excellent / good": 72,
+     "excellent / best": 69,
+     "inaccuracy / inaccuracy": 66,
+     "good / inaccuracy": 66,
+     "best / excellent": 65,
+     "blunder / blunder": 54,
+     "mistake / mistake": 51,
+     "inaccuracy / good": 42,
+     "great / great": 26,
+     "good / best": 25,
+     "miss / miss": 23,
+     "mistake / inaccuracy": 21,
+     "inaccuracy / excellent": 21,
+     "excellent / inaccuracy": 20,
+     "best / good": 20,
+     "inaccuracy / mistake": 20,
+     "brilliant / brilliant": 19,
+     "best / brilliant": 15,
+     "miss / inaccuracy": 9,
+     "good / mistake": 9,
+     "brilliant / best": 8,
+     "mistake / blunder": 7,
+     "best / inaccuracy": 7,
+     "inaccuracy / best": 6,
+     "great / best": 6,
+     "excellent / brilliant": 6,
+     "inaccuracy / miss": 6,
+     "blunder / mistake": 5,
+     "brilliant / good": 5,
+     "good / brilliant": 4,
+     "inaccuracy / brilliant": 4,
+     "brilliant / excellent": 3,
+     "miss / mistake": 3,
+     "good / miss": 3,
+     "mistake / miss": 3,
+     "excellent / mistake": 2,
+     "mistake / good": 2,
+     "book / mistake": 2,
+     "brilliant / inaccuracy": 2,
+     "miss / blunder": 2,
+     "blunder / inaccuracy": 1,
+     "mistake / excellent": 1,
+     "blunder / miss": 1,
+     "best / great": 1,
+     "miss / good": 1,
+     "great / brilliant": 1
+    }
+   },
+   "2000+": {
+    "moves": 1952,
+    "judged": 1811,
+    "label": {
+     "share": 0.5461071231363888,
+     "interval": [
+      0.5181179015684153,
+      0.5726000964785335
+     ]
+    },
+    "group": {
+     "share": 0.842076200993926,
+     "interval": [
+      0.8163037409268565,
+      0.8624252311038608
+     ]
+    },
+    "verdict": {
+     "share": 0.8779679734953064,
+     "interval": [
+      0.854577056778679,
+      0.8965873836608066
+     ]
+    },
+    "kappa": 0.40738726702807887,
+    "labels": {
+     "best / best": 508,
+     "excellent / excellent": 200,
+     "good / excellent": 109,
+     "best / excellent": 103,
+     "excellent / best": 102,
+     "good / good": 97,
+     "inaccuracy / good": 65,
+     "inaccuracy / inaccuracy": 60,
+     "excellent / good": 59,
+     "good / inaccuracy": 42,
+     "good / best": 41,
+     "mistake / mistake": 34,
+     "blunder / blunder": 30,
+     "inaccuracy / excellent": 29,
+     "best / good": 27,
+     "inaccuracy / mistake": 26,
+     "excellent / inaccuracy": 24,
+     "great / great": 23,
+     "brilliant / brilliant": 22,
+     "mistake / inaccuracy": 22,
+     "best / brilliant": 18,
+     "miss / miss": 15,
+     "inaccuracy / best": 15,
+     "blunder / mistake": 14,
+     "brilliant / best": 12,
+     "mistake / good": 12,
+     "best / great": 10,
+     "great / best": 8,
+     "best / inaccuracy": 7,
+     "inaccuracy / miss": 6,
+     "excellent / brilliant": 6,
+     "good / mistake": 6,
+     "mistake / blunder": 6,
+     "good / brilliant": 5,
+     "brilliant / excellent": 5,
+     "blunder / inaccuracy": 4,
+     "mistake / excellent": 4,
+     "inaccuracy / blunder": 4,
+     "miss / mistake": 3,
+     "miss / excellent": 3,
+     "great / brilliant": 3,
+     "miss / inaccuracy": 3,
+     "inaccuracy / brilliant": 2,
+     "blunder / excellent": 2,
+     "good / miss": 2,
+     "blunder / miss": 2,
+     "excellent / miss": 2,
+     "brilliant / good": 2,
+     "blunder / good": 1,
+     "mistake / book": 1,
+     "brilliant / great": 1,
+     "best / mistake": 1,
+     "book / mistake": 1,
+     "brilliant / inaccuracy": 1,
+     "miss / good": 1
+    }
+   }
+  },
+  "worst": [
+   {
+    "url": "https://lichess.org/lmmhVJg6#86",
+    "move": "43... Rxb6",
+    "fen": "8/1r2p3/1P6/2RPk1p1/2p5/5PK1/6P1/8 b - - 0 43",
+    "ours": {
+     "label": "blunder",
+     "best": "Kd4",
+     "loss": 0.3410256510782991,
+     "cp": 277,
+     "after": -117
+    },
+    "theirs": {
+     "label": "excellent",
+     "best": "Kd4",
+     "loss": 0.013804291029315463,
+     "cp": 0,
+     "after": -15
+    }
+   },
+   {
+    "url": "https://lichess.org/RDBiyjJa#80",
+    "move": "40... Ra2",
+    "fen": "8/6pp/4R3/6P1/7P/p4Pk1/8/r3N1K1 b - - 2 40",
+    "ours": {
+     "label": "blunder",
+     "best": "a2",
+     "loss": 0.25700256799397764,
+     "cp": 182,
+     "after": -105
+    },
+    "theirs": {
+     "label": "excellent",
+     "best": "Rb1",
+     "loss": 0.01564373242142092,
+     "cp": 0,
+     "after": -17
+    }
+   },
+   {
+    "url": "https://lichess.org/lmmhVJg6#81",
+    "move": "41. Bxc5",
+    "fen": "8/1r2p3/1P1p4/2nP1kp1/2pB4/5PK1/6P1/1R6 w - - 1 41",
+    "ours": {
+     "label": "miss",
+     "best": "Rb4",
+     "loss": 0.2456249578491801,
+     "cp": 95,
+     "after": -179
+    },
+    "theirs": {
+     "label": "excellent",
+     "best": "Rb4",
+     "loss": 0.01564373242142092,
+     "cp": 17,
+     "after": 0
+    }
+   },
+   {
+    "url": "https://lichess.org/AERkquyq#45",
+    "move": "23. Bxf6",
+    "fen": "5rk1/4bpp1/5n1p/2p3B1/1pq5/7B/1P3P1P/3QK1R1 w - - 0 23",
+    "ours": {
+     "label": "blunder",
+     "best": "Bxh6",
+     "loss": 0.32102241775023355,
+     "cp": -153,
+     "after": -851
+    },
+    "theirs": {
+     "label": "mistake",
+     "best": "Bxh6",
+     "loss": 0.10401108398526385,
+     "cp": -330,
+     "after": -529
+    }
+   },
+   {
+    "url": "https://lichess.org/A0xeYVrC#25",
+    "move": "13. Nxd1",
+    "fen": "r3kbnr/ppp5/5p2/4PNp1/1n5p/2N1p2P/PPP2PPB/R2qKB1R w KQkq - 0 13",
+    "ours": {
+     "label": "blunder",
+     "best": "Rxd1",
+     "loss": 0.3268918982193726,
+     "cp": 605,
+     "after": 83
+    },
+    "theirs": {
+     "label": "mistake",
+     "best": "Rxd1",
+     "loss": 0.12287645937817882,
+     "cp": 433,
+     "after": 241
+    }
+   },
+   {
+    "url": "https://lichess.org/CPr0zWIc#92",
+    "move": "46... Ke7",
+    "fen": "8/8/4pk2/3p2p1/3P1r2/2P3K1/8/4R3 b - - 9 46",
+    "ours": {
+     "label": "inaccuracy",
+     "best": "Re4",
+     "loss": 0.07964876830210843,
+     "cp": 369,
+     "after": 251
+    },
+    "theirs": {
+     "label": "blunder",
+     "best": "Re4",
+     "loss": 0.2809060281784732,
+     "cp": 428,
+     "after": 52
+    }
+   },
+   {
+    "url": "https://lichess.org/5REKH4mE#22",
+    "move": "11... b6",
+    "fen": "r1b1k2r/pppp1ppp/8/2b1q3/8/3B2P1/PPPB2KP/RN1Q3R b kq - 3 11",
+    "ours": {
+     "label": "blunder",
+     "best": "Qd5+",
+     "loss": 0.28360486588866746,
+     "cp": -213,
+     "after": -946
+    },
+    "theirs": {
+     "label": "inaccuracy",
+     "best": "Qd5+",
+     "loss": 0.0852343204329607,
+     "cp": -313,
+     "after": -461
+    }
+   },
+   {
+    "url": "https://lichess.org/kIt1NX1V#24",
+    "move": "12... Qf5",
+    "fen": "rnb1k2r/ppb1nppp/2pp2q1/8/1PPP1N2/P1N3P1/5PBP/R1BQ1RK1 b kq - 2 12",
+    "ours": {
+     "label": "blunder",
+     "best": "Qg4",
+     "loss": 0.23996157550203012,
+     "cp": -233,
+     "after": -758
+    },
+    "theirs": {
+     "label": "good",
+     "best": "Qg4",
+     "loss": 0.04211033942249515,
+     "cp": -416,
+     "after": -503
+    }
+   },
+   {
+    "url": "https://lichess.org/lmmhVJg6#92",
+    "move": "46... Rb2",
+    "fen": "8/8/1r6/3kp1p1/4R1K1/5P2/6P1/8 b - - 1 46",
+    "ours": {
+     "label": "inaccuracy",
+     "best": "Rb8",
+     "loss": 0.06739586804273304,
+     "cp": -246,
+     "after": -343
+    },
+    "theirs": {
+     "label": "blunder",
+     "best": "Ke6",
+     "loss": 0.26410404966677525,
+     "cp": -7,
+     "after": -329
+    }
+   },
+   {
+    "url": "https://lichess.org/TEMD36VJ#41",
+    "move": "21. Kd2",
+    "fen": "2kr3r/1p3pp1/p7/P1bpp3/1P3Pp1/B3Pq2/4KP2/RN1QR3 w - - 4 21",
+    "ours": {
+     "label": "blunder",
+     "best": "Kd3",
+     "loss": 0.20499306878759405,
+     "cp": -216,
+     "after": -579
+    },
+    "theirs": {
+     "label": "excellent",
+     "best": "Kd3",
+     "loss": 0.011385536580842098,
+     "cp": -306,
+     "after": -323
+    }
+   },
+   {
+    "url": "https://lichess.org/DF2FItfN#95",
+    "move": "48. Nf8+",
+    "fen": "8/8/4k1Np/6p1/5p1P/3b1P2/4n1P1/B6K w - - 1 48",
+    "ours": {
+     "label": "mistake",
+     "best": "Ne5",
+     "loss": 0.19483411212728458,
+     "cp": 15,
+     "after": -206
+    },
+    "theirs": {
+     "label": "excellent",
+     "best": "Ne5",
+     "loss": 0.0027615319200139377,
+     "cp": 3,
+     "after": 0
+    }
+   },
+   {
+    "url": "https://lichess.org/DF2FItfN#96",
+    "move": "48... Kf7",
+    "fen": "5N2/8/4k2p/6p1/5p1P/3b1P2/4n1P1/B6K b - - 2 48",
+    "ours": {
+     "label": "miss",
+     "best": "Ke7",
+     "loss": 0.19483411212728463,
+     "cp": 206,
+     "after": -15
+    },
+    "theirs": {
+     "label": "excellent",
+     "best": "Ke7",
+     "loss": 0.004602470002884329,
+     "cp": 0,
+     "after": -5
+    }
+   },
+   {
+    "url": "https://lichess.org/HAtmn9NX#32",
+    "move": "16... Be7",
+    "fen": "2k4r/pppq4/2pb4/5bQ1/6nP/2N3P1/PPPP1P2/R1B2RK1 b - - 2 16",
+    "ours": {
+     "label": "inaccuracy",
+     "best": "Ne5",
+     "loss": 0.051357123385787656,
+     "cp": -278,
+     "after": -355
+    },
+    "theirs": {
+     "label": "blunder",
+     "best": "Qh7",
+     "loss": 0.24093720327547824,
+     "cp": 130,
+     "after": -137
+    }
+   },
+   {
+    "url": "https://lichess.org/lmmhVJg6#80",
+    "move": "40... Nc5",
+    "fen": "8/1r2p3/1P1p4/3P1kp1/2pB4/3n1PK1/6P1/1R6 b - - 0 40",
+    "ours": {
+     "label": "blunder",
+     "best": "Nf4",
+     "loss": 0.2522125545649212,
+     "cp": 187,
+     "after": -95
+    },
+    "theirs": {
+     "label": "inaccuracy",
+     "best": "Nf4",
+     "loss": 0.06427704592880412,
+     "cp": 53,
+     "after": -17
+    }
+   },
+   {
+    "url": "https://lichess.org/AERkquyq#44",
+    "move": "22... h6",
+    "fen": "5rk1/4bppp/5n2/2p3B1/1pq5/7B/1P3P1P/3QK1R1 b - - 1 22",
+    "ours": {
+     "label": "blunder",
+     "best": "Re8",
+     "loss": 0.22886004948986705,
+     "cp": 507,
+     "after": 153
+    },
+    "theirs": {
+     "label": "good",
+     "best": "Rd8",
+     "loss": 0.04116985110475513,
+     "cp": 398,
+     "after": 330
+    }
+   },
+   {
+    "url": "https://lichess.org/IvZefs5Q#70",
+    "move": "35... Kxf7",
+    "fen": "2Bn4/2b2Pkp/p5n1/1p6/1P6/P1N5/5PPP/6K1 b - - 2 35",
+    "ours": {
+     "label": "blunder",
+     "best": "Be5",
+     "loss": 0.25529819602017473,
+     "cp": 69,
+     "after": -220
+    },
+    "theirs": {
+     "label": "inaccuracy",
+     "best": "Be5",
+     "loss": 0.06961970094288034,
+     "cp": 7,
+     "after": -69
+    }
+   },
+   {
+    "url": "https://lichess.org/miJNxtQS#70",
+    "move": "35... a4",
+    "fen": "8/8/4kp2/pp2p3/2p1P1K1/2P2P2/PP6/8 b - - 0 35",
+    "ours": {
+     "label": "inaccuracy",
+     "best": "Kf7",
+     "loss": 0.0758139966794446,
+     "cp": 0,
+     "after": -83
+    },
+    "theirs": {
+     "label": "blunder",
+     "best": "Ke7",
+     "loss": 0.2599656213987137,
+     "cp": 0,
+     "after": -313
+    }
+   },
+   {
+    "url": "https://lichess.org/miJNxtQS#71",
+    "move": "36. a3",
+    "fen": "8/8/4kp2/1p2p3/p1p1P1K1/2P2P2/PP6/8 w - - 0 36",
+    "ours": {
+     "label": "inaccuracy",
+     "best": "Kh5",
+     "loss": 0.07581399667944466,
+     "cp": 83,
+     "after": 0
+    },
+    "theirs": {
+     "label": "miss",
+     "best": "Kh5",
+     "loss": 0.2599656213987137,
+     "cp": 313,
+     "after": 0
+    }
+   },
+   {
+    "url": "https://lichess.org/kIt1NX1V#56",
+    "move": "28... Nh5",
+    "fen": "5rk1/pp2R1pp/2p3p1/2Pp4/1P1P1n2/P4P1b/2B4P/R5K1 b - - 3 28",
+    "ours": {
+     "label": "blunder",
+     "best": "Rf7",
+     "loss": 0.2503963858274789,
+     "cp": -128,
+     "after": -507
+    },
+    "theirs": {
+     "label": "inaccuracy",
+     "best": "Ne6",
+     "loss": 0.07134233507474538,
+     "cp": -213,
+     "after": -310
+    }
+   },
+   {
+    "url": "https://lichess.org/CPr0zWIc#82",
+    "move": "41... Rxf5",
+    "fen": "8/6k1/4p3/3p1Pp1/3P1r2/2P3K1/8/1R6 b - - 0 41",
+    "ours": {
+     "label": "best",
+     "best": "Rxf5",
+     "loss": 0.0,
+     "cp": 224,
+     "after": 255
+    },
+    "theirs": {
+     "label": "mistake",
+     "best": "exf5",
+     "loss": 0.17143975968413305,
+     "cp": 242,
+     "after": 41
+    }
+   }
+  ]
+ },
+ "stockfish_quarter_vs_stockfish": {
+  "all": {
+   "moves": 6756,
+   "judged": 6229,
+   "label": {
+    "share": 0.775405362016375,
+    "interval": [
+     0.7632460414129111,
+     0.7876937529356506
+    ]
+   },
+   "group": {
+    "share": 0.941403114464601,
+    "interval": [
+     0.9335629921259843,
+     0.948636439685461
+    ]
+   },
+   "verdict": {
+    "share": 0.9587413710065821,
+    "interval": [
+     0.9524316109422493,
+     0.9643912529550828
+    ]
+   },
+   "kappa": 0.7122884544330899,
+   "labels": {
+    "best / best": 1887,
+    "excellent / excellent": 1084,
+    "good / good": 595,
+    "inaccuracy / inaccuracy": 472,
+    "mistake / mistake": 261,
+    "best / excellent": 238,
+    "excellent / best": 217,
+    "blunder / blunder": 206,
+    "good / excellent": 201,
+    "excellent / good": 176,
+    "inaccuracy / good": 120,
+    "brilliant / brilliant": 116,
+    "great / great": 111,
+    "good / inaccuracy": 107,
+    "miss / miss": 98,
+    "mistake / inaccuracy": 46,
+    "inaccuracy / mistake": 46,
+    "best / brilliant": 27,
+    "best / good": 22,
+    "good / best": 20,
+    "mistake / blunder": 17,
+    "brilliant / best": 16,
+    "best / great": 15,
+    "good / brilliant": 12,
+    "blunder / mistake": 12,
+    "brilliant / good": 11,
+    "excellent / brilliant": 11,
+    "miss / inaccuracy": 8,
+    "brilliant / excellent": 8,
+    "miss / mistake": 7,
+    "excellent / inaccuracy": 7,
+    "inaccuracy / miss": 7,
+    "mistake / miss": 6,
+    "great / best": 6,
+    "inaccuracy / excellent": 6,
+    "great / brilliant": 4,
+    "blunder / miss": 4,
+    "mistake / good": 3,
+    "miss / blunder": 3,
+    "best / inaccuracy": 3,
+    "inaccuracy / brilliant": 2,
+    "mistake / book": 2,
+    "book / mistake": 2,
+    "inaccuracy / blunder": 1,
+    "brilliant / inaccuracy": 1,
+    "inaccuracy / best": 1,
+    "brilliant / great": 1,
+    "good / mistake": 1,
+    "excellent / miss": 1,
+    "miss / good": 1
+   }
+  },
+  "groups": {
+   "<1200": {
+    "moves": 1599,
+    "judged": 1481,
+    "label": {
+     "share": 0.8021607022282242,
+     "interval": [
+      0.7837078651685393,
+      0.8223776223776224
+     ]
+    },
+    "group": {
+     "share": 0.9588116137744767,
+     "interval": [
+      0.9457746478873239,
+      0.9718817591925017
+     ]
+    },
+    "verdict": {
+     "share": 0.975016880486158,
+     "interval": [
+      0.9643377001455604,
+      0.9851590106007068
+     ]
+    },
+    "kappa": 0.7448785575534662,
+    "labels": {
+     "best / best": 424,
+     "excellent / excellent": 327,
+     "good / good": 147,
+     "inaccuracy / inaccuracy": 111,
+     "mistake / mistake": 53,
+     "blunder / blunder": 53,
+     "excellent / best": 52,
+     "best / excellent": 51,
+     "good / excellent": 47,
+     "excellent / good": 37,
+     "great / great": 25,
+     "miss / miss": 24,
+     "brilliant / brilliant": 24,
+     "good / inaccuracy": 17,
+     "inaccuracy / good": 16,
+     "mistake / inaccuracy": 12,
+     "inaccuracy / mistake": 10,
+     "good / best": 8,
+     "best / brilliant": 5,
+     "mistake / blunder": 4,
+     "best / good": 4,
+     "excellent / brilliant": 3,
+     "brilliant / excellent": 3,
+     "brilliant / good": 2,
+     "good / brilliant": 2,
+     "great / brilliant": 2,
+     "brilliant / best": 2,
+     "mistake / good": 2,
+     "blunder / mistake": 2,
+     "mistake / miss": 2,
+     "blunder / miss": 2,
+     "miss / inaccuracy": 1,
+     "miss / mistake": 1,
+     "inaccuracy / brilliant": 1,
+     "inaccuracy / blunder": 1,
+     "miss / blunder": 1,
+     "great / best": 1,
+     "best / great": 1,
+     "excellent / inaccuracy": 1
+    }
+   },
+   "1200-1599": {
+    "moves": 1563,
+    "judged": 1419,
+    "label": {
+     "share": 0.7892882311486963,
+     "interval": [
+      0.7659073055773763,
+      0.8156467854376452
+     ]
+    },
+    "group": {
+     "share": 0.9464411557434813,
+     "interval": [
+      0.9349064279902359,
+      0.9567854435178166
+     ]
+    },
+    "verdict": {
+     "share": 0.9619450317124736,
+     "interval": [
+      0.9525,
+      0.9704142011834319
+     ]
+    },
+    "kappa": 0.7324822571614484,
+    "labels": {
+     "best / best": 428,
+     "excellent / excellent": 231,
+     "good / good": 137,
+     "inaccuracy / inaccuracy": 110,
+     "mistake / mistake": 71,
+     "blunder / blunder": 62,
+     "best / excellent": 58,
+     "excellent / best": 48,
+     "excellent / good": 40,
+     "good / excellent": 38,
+     "great / great": 36,
+     "inaccuracy / good": 26,
+     "brilliant / brilliant": 23,
+     "miss / miss": 22,
+     "good / inaccuracy": 20,
+     "mistake / inaccuracy": 11,
+     "inaccuracy / mistake": 9,
+     "best / good": 7,
+     "blunder / mistake": 5,
+     "best / great": 4,
+     "best / brilliant": 4,
+     "brilliant / best": 3,
+     "excellent / inaccuracy": 3,
+     "brilliant / good": 3,
+     "good / best": 3,
+     "inaccuracy / excellent": 2,
+     "mistake / miss": 2,
+     "mistake / blunder": 2,
+     "miss / mistake": 1,
+     "miss / inaccuracy": 1,
+     "brilliant / excellent": 1,
+     "miss / blunder": 1,
+     "mistake / book": 1,
+     "inaccuracy / miss": 1,
+     "good / brilliant": 1,
+     "best / inaccuracy": 1,
+     "excellent / brilliant": 1,
+     "great / brilliant": 1,
+     "brilliant / inaccuracy": 1
+    }
+   },
+   "1600-1999": {
+    "moves": 1642,
+    "judged": 1518,
+    "label": {
+     "share": 0.7648221343873518,
+     "interval": [
+      0.7404921700223713,
+      0.7880281690140845
+     ]
+    },
+    "group": {
+     "share": 0.9216073781291173,
+     "interval": [
+      0.903448275862069,
+      0.9391415759128764
+     ]
+    },
+    "verdict": {
+     "share": 0.9426877470355731,
+     "interval": [
+      0.9304347826086956,
+      0.9543348775645268
+     ]
+    },
+    "kappa": 0.7061113328532135,
+    "labels": {
+     "best / best": 429,
+     "excellent / excellent": 236,
+     "good / good": 149,
+     "inaccuracy / inaccuracy": 133,
+     "mistake / mistake": 71,
+     "blunder / blunder": 59,
+     "excellent / good": 51,
+     "excellent / best": 50,
+     "good / excellent": 44,
+     "good / inaccuracy": 42,
+     "best / excellent": 41,
+     "inaccuracy / good": 38,
+     "miss / miss": 30,
+     "brilliant / brilliant": 29,
+     "great / great": 25,
+     "inaccuracy / mistake": 14,
+     "mistake / inaccuracy": 10,
+     "good / brilliant": 7,
+     "best / brilliant": 7,
+     "brilliant / best": 6,
+     "miss / inaccuracy": 5,
+     "good / best": 4,
+     "excellent / brilliant": 4,
+     "brilliant / good": 3,
+     "mistake / blunder": 3,
+     "miss / mistake": 3,
+     "inaccuracy / miss": 3,
+     "brilliant / excellent": 2,
+     "best / great": 2,
+     "book / mistake": 2,
+     "best / good": 2,
+     "great / best": 2,
+     "blunder / mistake": 2,
+     "mistake / miss": 2,
+     "inaccuracy / best": 1,
+     "inaccuracy / brilliant": 1,
+     "great / brilliant": 1,
+     "inaccuracy / excellent": 1,
+     "blunder / miss": 1,
+     "best / inaccuracy": 1,
+     "miss / blunder": 1,
+     "excellent / inaccuracy": 1
+    }
+   },
+   "2000+": {
+    "moves": 1952,
+    "judged": 1811,
+    "label": {
+     "share": 0.7515184980673661,
+     "interval": [
+      0.7285407725321889,
+      0.7729980145598941
+     ]
+    },
+    "group": {
+     "share": 0.939812258420762,
+     "interval": [
+      0.924506387921022,
+      0.9540023894862605
+     ]
+    },
+    "verdict": {
+     "share": 0.9563776918829376,
+     "interval": [
+      0.9426605504587156,
+      0.9685174585002863
+     ]
+    },
+    "kappa": 0.671800319923708,
+    "labels": {
+     "best / best": 606,
+     "excellent / excellent": 290,
+     "good / good": 162,
+     "inaccuracy / inaccuracy": 118,
+     "best / excellent": 88,
+     "good / excellent": 72,
+     "excellent / best": 67,
+     "mistake / mistake": 66,
+     "excellent / good": 48,
+     "brilliant / brilliant": 40,
+     "inaccuracy / good": 40,
+     "blunder / blunder": 32,
+     "good / inaccuracy": 28,
+     "great / great": 25,
+     "miss / miss": 22,
+     "mistake / inaccuracy": 13,
+     "inaccuracy / mistake": 13,
+     "best / brilliant": 11,
+     "best / good": 9,
+     "best / great": 8,
+     "mistake / blunder": 8,
+     "brilliant / best": 5,
+     "good / best": 5,
+     "excellent / brilliant": 3,
+     "inaccuracy / excellent": 3,
+     "blunder / mistake": 3,
+     "inaccuracy / miss": 3,
+     "brilliant / good": 3,
+     "great / best": 3,
+     "miss / mistake": 2,
+     "excellent / inaccuracy": 2,
+     "brilliant / excellent": 2,
+     "good / brilliant": 2,
+     "brilliant / great": 1,
+     "good / mistake": 1,
+     "miss / inaccuracy": 1,
+     "blunder / miss": 1,
+     "excellent / miss": 1,
+     "mistake / good": 1,
+     "miss / good": 1,
+     "mistake / book": 1,
+     "best / inaccuracy": 1
+    }
+   }
+  }
+ }
+}

@@ -11,7 +11,7 @@ Each study is a folder with its question, method, results and limits. The rules:
 |---|---|---|
 | [ablation](ablation/README.md) | What is each search technique worth in this engine? | see there |
 | [win-probability](win-probability/README.md) | How likely is a win at a given score? | see there |
-| [review-agreement](review-agreement/README.md) | Do the review's move labels agree with Stockfish? | planned, not run yet |
+| [review-agreement](review-agreement/README.md) | Do the review's move labels agree with Stockfish? | same label for 58% of moves, same verdict (good or not) for 89% |
 | [levels](levels/README.md) | How strong is each level of the website? | about 190 (level 1) to 3420 (level 8), on an engine scale |
 
 ## Directions not started

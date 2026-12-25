@@ -52,6 +52,10 @@ left out. The bands follow the ones Chess.com has published for its expected-poi
 
 The result is saved, so opening the game again is instant. The engine sees more on Deep; a label can change between depths.
 
+**How far to trust it:** on 100 human games, Stockfish applying the same rules gave the same label to 58% of the moves, and
+agreed on whether the move was good for 89%. Endgames are the weakest part.
+[Details and the 20 worst disagreements](../research/review-agreement/README.md)
+
 ## Building it
 
 `extension/build.sh` builds the WebAssembly engine if it is missing (needs Emscripten) and writes
