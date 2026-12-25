@@ -5,19 +5,18 @@ binary there as a UCI engine. Standard chess and Chess960 are supported.
 
 ## Downloads
 
-[Releases](https://github.com/Krishiv-Vaid/endgame/releases) has binaries of version 1.0. Pick the first one your
-processor supports:
+[Releases](https://github.com/Krishiv-Vaid/endgame/releases) has binaries for every version. Pick the
+first one your processor supports:
 
 | File | CPUs |
 |---|---|
-| `endgame-1.0-macos-arm64` | Apple Silicon Macs (M1 and later) |
-| `endgame-1.0-linux-x86-64-avx512` / `windows-x86-64-avx512` | x86-64 with AVX-512 (e.g. Intel Ice Lake and later, AMD Zen 4 and later) |
-| `endgame-1.0-linux-x86-64-avx2` / `windows-x86-64-avx2` | x86-64 with AVX2 and BMI1/2 (most CPUs since 2013–2015) |
-| `endgame-1.0-linux-x86-64-v2` / `windows-x86-64-v2` | Any x86-64 CPU with SSE4.2 and POPCNT |
+| `endgame-2.0-macos-arm64` | Apple Silicon Macs (M1 and later) |
+| `endgame-2.0-linux-x86-64-avx512` / `windows-x86-64-avx512` | x86-64 with AVX-512 (e.g. Intel Ice Lake and later, AMD Zen 4 and later) |
+| `endgame-2.0-linux-x86-64-avx2` / `windows-x86-64-avx2` | x86-64 with AVX2 and BMI1/2 (most CPUs since 2013–2015) |
+| `endgame-2.0-linux-x86-64-v2` / `windows-x86-64-v2` | Any x86-64 CPU with SSE4.2 and POPCNT |
 
 Linux and Windows binaries are statically linked, and each file has a `.sha256` next to it. On macOS, the first run may
-need `xattr -d com.apple.quarantine endgame-1.0-macos-arm64`, because the binary is not notarised. Version 2.0 is not
-released yet: build it from source.
+need `xattr -d com.apple.quarantine endgame-2.0-macos-arm64`, because the binary is not notarised.
 
 ## Building
 

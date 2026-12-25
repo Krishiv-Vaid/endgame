@@ -55,8 +55,8 @@ was missed. Use it [on the website](https://krishiv-vaid.github.io/endgame/revie
 ## Use the engine
 
 Endgame speaks UCI, so it works in Cute Chess, En Croissant, Arena, Banksia and other chess programs.
-[Release 1.0](https://github.com/Krishiv-Vaid/endgame/releases) has binaries for Windows, macOS and Linux. The much stronger
-2.0 is in development; build it with CMake, Ninja and a C++20 compiler:
+[Releases](https://github.com/Krishiv-Vaid/endgame/releases) has binaries for Windows, macOS and Linux. To build it yourself
+you need CMake, Ninja and a C++20 compiler:
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -94,7 +94,6 @@ python3 tools/endgame.py sprt HEAD v1.0 --id my-test --profile quick
 - A second network, trained on games of the first
 - Tune the search constants, which are still first guesses
 - Endgame tablebases (Syzygy) and profile-guided releases
-- Release 2.0
 
 ## Credits
 

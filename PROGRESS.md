@@ -8,8 +8,8 @@ project stands.
 
 | | |
 |---|---|
-| Release | v1.0 (engine of 378fb71, bench 5004669 at depth 6), also the fallback |
-| In development | 2.0, on `main` |
+| Version on `main` | 2.0, ready to release: published when the tag `v2.0` is created |
+| Fallback | v1.0 (engine of 378fb71, bench 5004669 at depth 6) |
 | Best verified build | d17402a with network gen001 (+80.6 [+61.3, +100.4] Elo against the same build with the hand-written evaluation) |
 | Bench | 3537136 (depth 12) with gen001; 3253787 with `EvalFile hce` |
 | Latest gauntlet Elo | **3246 ± 29** CCRL Blitz scale, self-measured (600 games, cloud, 2026-12-24); 3148 ± 42 before the network; 2045 ± 26 before v1.0 |
@@ -32,7 +32,7 @@ project stands.
   feature, because the gain was far beyond doubt; the value of each technique is measured by ablation afterwards
   (`research/ablation`). The constants are untuned: `local-tune-lmr`.
 - [ ] **M5 — NNUE + self-play loop**: network code, trainer and self-play work; generation 1 passed its test and is the default; generation 2 is `local-gen002`
-- [ ] **M6 — Polish to 3200+** → release `v2.0`. Self-measured 3246 ± 29 (600 games at 10+0.1); 2.0 is waiting for release.
+- [ ] **M6 — Polish to 3200+** → release `v2.0`. Self-measured 3246 ± 29 (600 games at 10+0.1); 2.0 is waiting for its tag.
 
 ## Elo log
 
@@ -61,6 +61,12 @@ From here on every test is a record in `experiments/results/` (`python3 tools/en
 | gen001-sprt | 2026-12-24 | sprt | 8+0.08 | PASSED: 702 games, +331 =200 -171, pentanomial [6, 52, 137, 88, 68], Elo +80.6 [+61.3, +100.4], LLR 2.945 in [-2.944, 2.944] for nElo [0.0, 5.0] |
 
 ## Notes and measurements
+
+### Review labels against Stockfish 18 (2026-12-25, cloud)
+
+- 100 human games, 6,228 judged moves: same label 58.2% [56.6, 59.9], same verdict (good or not) 89.3% [88.3, 90.3].
+  Stockfish against itself at a quarter of the nodes: 77.5% and 95.9%. See `research/review-agreement`.
+- Endgame's scores are about 1.3 times Stockfish's, and 11 of the 20 worst disagreements have at most 14 pieces.
 
 ### M5 — first network (2026-12-24, cloud)
 
@@ -105,6 +111,5 @@ From here on every test is a record in `experiments/results/` (`python3 tools/en
 
 1. Run [LOCAL_RUN_QUEUE.md](LOCAL_RUN_QUEUE.md) on the Mac, `local-gauntlet` first.
 2. Generation 2 with a larger network (`local-gen002`), then tuning (`local-tune-lmr`).
-3. Release 2.0 when a rating exists: set the version in `CMakeLists.txt`, `src/uci.h` and `CITATION.cff`, write
-   `docs/release-notes/v2.0.md`, tag.
+3. Release 2.0: everything is prepared; creating the tag `v2.0` builds, checks and publishes it.
 4. Long runs need AC power and the lid open: on battery macOS sleeps on lid close and forfeits every running game.

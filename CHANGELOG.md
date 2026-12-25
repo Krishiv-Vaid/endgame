@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0 (in development, not released)
+## 2.0 (2026-12-25)
 
 3246 ± 29 on the CCRL Blitz scale, self-measured over 600 games; the build before 1.0 had 2045 ± 26.
 See [docs/release-notes/v2.0.md](docs/release-notes/v2.0.md).
@@ -18,6 +18,7 @@ See [docs/release-notes/v2.0.md](docs/release-notes/v2.0.md).
 - Output of two threads could mix, or a line (even `bestmove`) could be sent twice.
 - FEN strings with impossible armies or huge counters could corrupt memory.
 - Match scripts reported crashed matches as finished.
+- `endgame.py report` stopped on the record of the level ratings.
 
 **Board and extension**
 - New design with one board shared by the website and the extension: new piece art, piece animation, arrows, soft wooden
