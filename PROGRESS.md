@@ -62,6 +62,12 @@ From here on every test is a record in `experiments/results/` (`python3 tools/en
 
 ## Notes and measurements
 
+### Clock with a move limit (2026-12-25, cloud)
+
+- CCRL also tests at 40 moves in 15 minutes, a kind of clock no earlier match used. 80 games at 40 moves in 10 s, 256 MB
+  hash, 1 thread, against Stash 33: +23 =23 -34, Elo -48 ± 66 (Stash 33 is rated 3273, so this fits 3246 ± 29).
+  No time losses, crashes or illegal moves; 74 games passed move 40 and 26 passed move 80. A check of the clock, not a rating.
+
 ### Review labels against Stockfish 18 (2026-12-25, cloud)
 
 - 100 human games, 6,228 judged moves: same label 58.2% [56.6, 59.9], same verdict (good or not) 89.3% [88.3, 90.3].
