@@ -6,11 +6,12 @@ name: Pages
 
 on:
   push:
+    # Every push, without a path filter: see the deploy job.
     branches: [main]
-    paths: ['gui/**', 'src/**', 'extension/**', 'networks/**', 'cmake/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -61,10 +62,38 @@ jobs:
     steps:
       # While the repository's Pages source is still "Deploy from a branch",
       # GitHub's own README deploy runs on every push too, and whichever
-      # finishes last is what the site shows. Waiting makes the board win.
-      # Once the source is "GitHub Actions" this wait can go.
+      # finishes last is what the site shows. So this workflow runs on every
+      # push as well, and deploys after the other one.
+      # Once the source is "GitHub Actions" there is nothing to wait for.
       - name: Let the branch deploy finish first
-        run: sleep 120
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 60); do
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=100" \
+              -q '[.workflow_runs[] | select(.path | startswith("dynamic/pages/")) | select(.status != "completed")] | length')
+            [ "$busy" = 0 ] && exit 0
+            sleep 10
+          done
+          echo "the branch deploy did not finish in 10 minutes"; exit 1
 
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Check that the site shows the board
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for i in $(seq 20); do
+            ok=yes
+            for page in "index.html setupPane" "review.html pgnForm" "download.html endgame-extension.zip"; do
+              set -- $page
+              curl -sf "$SITE$1?check=$GITHUB_RUN_ID-$i" | grep -q "$2" || ok=no
+            done
+            for file in engine/endgame.wasm endgame-extension.zip; do
+              curl -sfo /dev/null "$SITE$file?check=$GITHUB_RUN_ID-$i" || ok=no
+            done
+            [ $ok = yes ] && exit 0
+            sleep 10
+          done
+          echo "the site does not show the board"; exit 1

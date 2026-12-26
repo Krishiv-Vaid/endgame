@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#201f1d">
+  <meta name="description" content="Review your chess games with Endgame: in the browser, with the extension, or on your own computer.">
+  <title>Get Endgame</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="review.css">
+  <link rel="stylesheet" href="download.css">
+</head>
+<body>
+  <nav class="rail" aria-label="Main">
+    <a class="brand" href="./"><img src="icon.svg" alt=""><span>Endgame</span></a>
+    <a class="rail-item" href="./" data-icon="play" title="Play" aria-label="Play"><span>Play</span></a>
+    <a class="rail-item" href="./#analysis" data-icon="analysis" title="Analysis" aria-label="Analysis"><span>Analysis</span></a>
+    <a class="rail-item" href="review.html" data-icon="review" title="Review" aria-label="Review"><span>Review</span></a>
+    <a class="rail-item active" href="download.html" data-icon="download" title="Download" aria-label="Download"><span>Download</span></a>
+  </nav>
+
+  <main class="layout guide">
+    <h1>Review your games</h1>
+
+    <section>
+      <h2>In your browser</h2>
+      <p>Nothing to install. Paste a Lichess or Chess.com link, or a PGN.</p>
+      <a class="btn primary" href="review.html">Review a game</a>
+    </section>
+
+    <section>
+      <h2>With the extension</h2>
+      <p>One click on a finished Lichess or Chess.com game. Once installed, it works without this website.</p>
+      <a class="btn primary" id="zip" href="endgame-extension.zip" download>Download the extension</a>
+      <h3>Chrome, Edge, Brave</h3>
+      <ol>
+        <li>Unzip the file. Keep the folder: the browser runs the extension from it.</li>
+        <li>Open <code>chrome://extensions</code> (in Edge, <code>edge://extensions</code>).</li>
+        <li>Turn on <b>Developer mode</b>.</li>
+        <li>Click <b>Load unpacked</b> and choose the folder.</li>
+        <li>Open a finished game, click the Endgame icon, then <b>Review this game</b>.</li>
+      </ol>
+      <h3>Firefox</h3>
+      <ol>
+        <li>Unzip the file.</li>
+        <li>Open <code>about:debugging#/runtime/this-firefox</code>.</li>
+        <li>Click <b>Load Temporary Add-on</b> and choose <code>manifest.json</code> in the folder. Firefox removes it when it restarts.</li>
+      </ol>
+      <p>For Chess.com games, enter your username once: they are looked up in your public archive.</p>
+    </section>
+
+    <section>
+      <h2>On your own computer</h2>
+      <p>The same board and review, running from your computer. Needs Git and Python 3. On an Apple Silicon Mac, paste this into Terminal:</p>
+      <pre id="mac">git clone https://github.com/Krishiv-Vaid/endgame
+cd endgame
+curl -L -o endgame-engine https://github.com/Krishiv-Vaid/endgame/releases/download/v2.0/endgame-2.0-macos-arm64
+chmod +x endgame-engine
+python3 gui/server.py --engine ./endgame-engine</pre>
+      <p>Your browser opens the board; choose <b>Review</b>. Press Ctrl+C in Terminal to stop. Next time, only the last line is needed, inside the <code>endgame</code> folder. On Windows or Linux, use the file for your computer from the <a href="https://github.com/Krishiv-Vaid/endgame/releases/latest">latest release</a> instead.</p>
+    </section>
+
+    <section>
+      <h2>In another chess program</h2>
+      <p>Endgame works in Cute Chess, En Croissant, Arena and other UCI programs. Download the engine and add it there as a UCI engine.</p>
+      <a class="btn" href="https://github.com/Krishiv-Vaid/endgame/releases/latest">Download the engine</a>
+    </section>
+  </main>
+  <script type="module">
+    import { paintIcons } from './ui.js';
+    paintIcons();
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+/* Download page, on top of style.css. */
+.guide { flex-direction: column; justify-content: flex-start; align-items: center; gap: 16px; padding: 40px 20px 60px; font-size: 15px; line-height: 1.55; }
+.guide > * { width: min(680px, 100%); }
+.guide h1 { font-size: 28px; font-weight: 750; }
+.guide section { background: var(--surface); border-radius: 12px; padding: 22px 24px; }
+.guide h2 { font-size: 19px; font-weight: 700; }
+.guide h3 { font-size: 15px; font-weight: 650; margin-top: 18px; }
+.guide p { color: var(--muted); margin-top: 6px; }
+.guide b { color: var(--text); }
+.guide .btn { display: inline-block; margin-top: 14px; text-decoration: none; color: #fff; }
+.guide ol { margin: 6px 0 0; padding-left: 22px; }
+.guide li { margin: 4px 0; }
+.guide code, .guide pre { font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--rail); border-radius: 5px; }
+.guide code { padding: 2px 5px; }
+.guide pre { margin: 12px 0; padding: 12px 14px; overflow-x: auto; user-select: all; -webkit-user-select: all; }
+.guide p a { color: var(--accent-2); }
+@media (max-width: 860px) {
+  .guide { padding: 66px 10px 30px; }
+  .guide section { padding: 18px 16px; }
+}

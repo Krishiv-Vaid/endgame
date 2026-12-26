@@ -6,7 +6,8 @@ score, draws the evaluation through the game, and shows the better move wherever
 
 ## Installing the extension
 
-Download [endgame-extension.zip](https://krishiv-vaid.github.io/endgame/endgame-extension.zip) and unzip it.
+The [download page](https://krishiv-vaid.github.io/endgame/download.html) has the extension and the steps. In short: download
+[endgame-extension.zip](https://krishiv-vaid.github.io/endgame/endgame-extension.zip) and unzip it.
 
 - **Chrome, Edge:** open `chrome://extensions`, turn on Developer mode, click *Load unpacked* and pick the folder.
 - **Firefox:** open `about:debugging#/runtime/this-firefox`, click *Load Temporary Add-on* and pick `manifest.json` in the

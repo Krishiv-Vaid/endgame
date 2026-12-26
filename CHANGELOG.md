@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Download page on the website: the extension with its steps, and running the board on your own computer.
+- The website could show the README instead of the board after a change to the documentation only.
+
 ## 2.0 (2026-12-25)
 
 3246 ± 29 on the CCRL Blitz scale, self-measured over 600 games; the build before 1.0 had 2045 ± 26.

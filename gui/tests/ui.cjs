@@ -143,6 +143,21 @@ async function play(browser, base) {
   assert.deepEqual(await moves(p), ['a8=Q#']);
 }
 
+async function download(browser, base) {
+  const p = watch(await (await browser.newContext({ viewport: { width: 1360, height: 820 } })).newPage());
+  await p.goto(`${base}review.html`);
+  await p.click('nav [aria-label=Download]');
+  await p.waitForSelector('text=Load unpacked');
+  await shot(p, 'download');
+  assert.equal(await p.getAttribute('#zip', 'href'), 'endgame-extension.zip'); // where pages.yml puts it
+  await p.setViewportSize({ width: 390, height: 780 });
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scrolling');
+  await shot(p, 'download-phone');
+  await p.click('main >> text=Review a game');
+  await p.waitForSelector('#pgnForm');
+  await shot(p, 'review-start');
+}
+
 async function phone(browser, base) {
   const p = watch(await (await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })).newPage());
   await p.goto(base);
@@ -198,7 +213,7 @@ async function extension() {
   const base = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
   try {
-    for (const [name, run] of [['play and analysis', () => play(browser, base)], ['phone', () => phone(browser, base)], ['extension', extension]]) {
+    for (const [name, run] of [['play and analysis', () => play(browser, base)], ['download page', () => download(browser, base)], ['phone', () => phone(browser, base)], ['extension', extension]]) {
       await run();
       assert.deepEqual(errors, []);
       console.log(`${name}: ok`);
